@@ -47,7 +47,7 @@ deployable service:
 | Context    | Typical ownership                                      |
 | ---------- | ------------------------------------------------------ |
 | Auth       | Sessions, Sanctum login/logout, credential changes     |
-| User       | Operator/admin users, roles, permissions               |
+| User       | Super Admin/Admin/User, roles, permissions per user      |
 | Campaign   | Programs/kampanye, publish state, fundraising goals    |
 | Donation   | Donasi lifecycle and campaign allocation               |
 | Donor      | Donatur identity and preferences (treat as PII)        |
