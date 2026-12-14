@@ -1,0 +1,40 @@
+# Titip Kebaikan Reborn - Cursor Rules
+
+Read the root `AGENTS.md` and the nearest nested `AGENTS.md` before changing code.
+
+## Repository
+
+- This is a monorepo with a Laravel 13 API in `backend/` and a Nuxt 4 app in `frontend/`.
+- Preserve the API contract between backend and frontend unless the task explicitly changes it.
+- Keep changes focused and follow existing project patterns before introducing new abstractions.
+- Do not commit secrets, local environment files, generated build output, or dependency caches.
+- Do not commit real people-data files (xlsx/csv/dumps with PII) or hard-coded real PII.
+- Keep sensitive operational files in `backend/storage/app/private/` (gitignored), not in tracked paths.
+- Anonymize all test fixtures and seeders (`Sample…` / `Test…` / Faker only); see root `AGENTS.md`.
+- Run `bash scripts/check-sensitive-paths.sh` when touching data/seed/test paths; CI also runs gitleaks.
+
+## Backend
+
+- Use PHP 8.4 and Laravel 13 conventions; API-first under `/api/v1`.
+- Keep controllers thin: validation, authorization, action/service invocation, and resource responses only.
+- Put write use cases in `backend/app/Actions`.
+- Put domain rules and DTOs in `backend/app/Domain`.
+- Put read/query logic in `backend/app/Services`.
+- Put API serialization in `backend/app/Http/Resources`.
+- Use feature-oriented bounded contexts (see `docs/boundary-map.md`).
+- Prefer Laravel Sanctum for first-party Nuxt auth.
+
+## Frontend
+
+- Use Nuxt 4, Vue 3, TypeScript, Nuxt UI, and Tailwind CSS.
+- Keep API access in `frontend/app/services`.
+- Keep shared state in `frontend/app/stores`.
+- Keep screens in `frontend/app/pages` and reusable UI in `frontend/app/components`.
+- Use explicit response types and avoid implicit `any`.
+- Never store session credentials in browser storage.
+
+## Validation
+
+- Backend changes: run the relevant PHPUnit tests and Laravel Pint.
+- Frontend changes: run `npm run typecheck`, `npm run lint`, and `npm run build` as relevant.
+- Do not run Composer or npm install/update unless explicitly requested.
