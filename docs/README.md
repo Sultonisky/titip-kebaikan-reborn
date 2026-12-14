@@ -4,6 +4,10 @@
 | -------- | ------- |
 | [adr/0001-modular-monolith.md](./adr/0001-modular-monolith.md) | Architecture decision: modular monolith |
 | [boundary-map.md](./boundary-map.md) | Bounded context ownership |
+| [legacy-refine.md](./legacy-refine.md) | Map & port plan from legacy Titip Kebaikan |
+| [legacy-port-audit.md](./legacy-port-audit.md) | Audit hasil pembacaan codebase legacy & urutan port |
+| [legacy-e2e-audit.md](./legacy-e2e-audit.md) | Audit end-to-end legacy: domain, schema, route, payment, security, test, dan risiko |
+| [implementation-progress.md](./implementation-progress.md) | Checklist implementation, status selesai, dan backlog bertahap |
 | [optional-dependencies.md](./optional-dependencies.md) | Package backlog (install only when needed) |
 
 Root docs (repo overview):
