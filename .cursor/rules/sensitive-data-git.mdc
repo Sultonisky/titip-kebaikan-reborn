@@ -1,0 +1,45 @@
+---
+description: Block real people data from git; anonymize Titip Kebaikan tests/seeders; redact logs
+alwaysApply: true
+---
+
+# Sensitive data and anonymized tests (Titip Kebaikan Reborn)
+
+## Prefer local storage — never git
+
+Put operational / people-sensitive files under gitignored Laravel storage only:
+
+- `backend/storage/app/private/` (donor/donation dumps, payment/ops working files, imports)
+- Optional external `bak/` outside the repo
+
+Never keep real people files in repo root, `frontend/`, or committed fixtures. Do not `git add -f` storage files.
+
+## Never commit
+
+- Spreadsheets/dumps with real donor, beneficiary, volunteer, or staff PII
+- Payment exports / settlement files with real people
+- `.env*`, keys, tokens, `bak/`, DB dumps, deploy-log dumps with secrets/PII
+- SSH/VPS/deploy keys (`id_ed25519`, `.pub`, `.ssh/`) — use GitHub Actions secrets
+
+## Agents: user-private keys (skip)
+
+Do not search, open, or print SSH/VPS/deploy keys, live `.env`, or cloud/payment cred JSON.
+Point to Actions secret names only; never ask the user to paste private key material.
+
+## Tests, factories, seeders
+
+- Use `Sample…` / `Test…` or Faker only
+- Never seed real donors/operators from production dumps
+- Demo seeders must not run in production without a documented bootstrap exception
+
+## Logging / history
+
+- Audit/logs never store password, PIN, token, or full payment secret values
+- If leak: rotate + remove from tree; no history rewrite unless user asks
+
+## Guards
+
+- `bash scripts/check-sensitive-paths.sh`
+- CI job `sensitive-data` in `.github/workflows/ci.yml` (paths + gitleaks)
+
+See root `AGENTS.md` and `.agents/skills/*/SKILL.md`.
