@@ -6,6 +6,12 @@ export interface UserSession {
   permissions: string[]
 }
 
+export type UserRole = 'super_admin' | 'admin' | 'user'
+
+export interface ApiResource<T> {
+  data: T
+}
+
 export interface ApiHealth {
   ok: boolean
   service: string
