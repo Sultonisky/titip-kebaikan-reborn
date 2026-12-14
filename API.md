@@ -28,9 +28,12 @@ Operator/dashboard endpoints use Sanctum cookie authentication (first-party
 Nuxt):
 
 1. Request `GET /sanctum/csrf-cookie` (origin = API host, not `/api/v1`).
-2. Sign in via a future `POST /auth/login` (not shipped yet).
+2. Sign in via `POST /auth/login`.
 3. Keep the session cookie for subsequent requests.
 4. Use `GET /auth/user` to restore the authenticated session.
+
+For state-changing requests, send the decoded `XSRF-TOKEN` cookie in the
+`X-XSRF-TOKEN` header. The shared Nuxt API client does this automatically.
 
 Configure `CORS_ALLOWED_ORIGINS` and `SANCTUM_STATEFUL_DOMAINS` for the Nuxt
 origin (default local `http://localhost:3000`).
@@ -40,10 +43,20 @@ or session values in browser storage.
 
 ## Endpoint catalog (current)
 
-| Method | Path         | Guard          | Notes                                      |
-| ------ | ------------ | -------------- | ------------------------------------------ |
-| GET    | `/health`    | Public         | Liveness / version probe                   |
-| GET    | `/auth/user` | `auth:sanctum` | Current operator session (`UserSession`) |
+| Method | Path | Guard | Notes |
+| ------ | ---- | ----- | ----- |
+| GET | `/health` | Public | Liveness / version probe |
+| POST | `/auth/login` | Public, throttled | First-party cookie login |
+| POST | `/auth/logout` | `auth:sanctum` | End current session |
+| GET | `/auth/user` | `auth:sanctum` | Current Super Admin/Admin/User session |
+| GET | `/users` | `users.view` | Paginated users; optional case-insensitive name/email search and trashed filter |
+| POST | `/users` | `users.create` | Create user and assign role/direct permissions |
+| GET | `/users/{user}` | `users.view` | User detail |
+| PUT | `/users/{user}` | `users.update` | Update user identity/role |
+| DELETE | `/users/{user}` | `users.delete` | Soft-delete user |
+| POST | `/users/{id}/restore` | `users.restore` | Restore trashed user |
+| GET | `/users/{user}/permissions` | `users.permissions.view` | Permission catalog/direct permissions |
+| PUT | `/users/{user}/permissions` | `users.permissions.update` | Replace direct user permissions |
 
 ### `GET /health`
 
