@@ -17,12 +17,16 @@ Read them when touching dumps, seeders, credentials, or CI path guards.
 titip-kebaikan-reborn/
 ├── backend/     # Laravel 13 API, PHP 8.4 (business authority)
 ├── frontend/    # Nuxt 4 (Vue 3) public + dashboard UI
-├── docs/        # Boundary map and architecture notes
+├── docs/        # ADR, boundary map, package backlog
 ├── scripts/     # Repo guards (sensitive-path check)
 ├── .agents/     # Agent skills (keep-it-out-of-git pack)
 ├── .github/     # CI, Copilot, PR template
+├── README.md / ARCHITECTURE.md / API.md / DEVELOPMENT.md / …
 └── AGENTS.md    # Monorepo-wide instructions
 ```
+
+Human-oriented docs: see root [`README.md`](README.md) → Documentation table
+and [`docs/README.md`](docs/README.md).
 
 This is one product with two applications in one deploy unit:
 
