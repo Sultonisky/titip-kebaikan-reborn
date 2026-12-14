@@ -76,7 +76,7 @@ facts; Laravel Actions decide donation/payment outcomes.
 Modular monolith contexts (see [docs/boundary-map.md](./docs/boundary-map.md)):
 
 - **Auth** — Sanctum sessions, login/logout, credential changes
-- **User** — operator accounts, roles, permissions
+- **User** — Super Admin/Admin/User accounts, roles, and permissions per user
 - **Campaign** — program/kampanye kebaikan
 - **Donation** — donasi lifecycle and allocation
 - **Donor** — donatur profiles (PII-sensitive)
