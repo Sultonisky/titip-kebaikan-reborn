@@ -1,21 +1,26 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
+/* Change this one value to adjust the brand palette throughout the UI. */
+:root {
+  --brand-primary: #007F45;
+}
+
 @theme static {
   --font-sans: 'Public Sans', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  --color-green-50: #EFFDF5;
-  --color-green-100: #D9FBE8;
-  --color-green-200: #B3F5D1;
-  --color-green-300: #75EDAE;
-  --color-green-400: #00DC82;
-  --color-green-500: #00C16A;
-  --color-green-600: #00A155;
-  --color-green-700: #007F45;
-  --color-green-800: #016538;
-  --color-green-900: #0A5331;
-  --color-green-950: #052E16;
+  --color-brand-50: color-mix(in oklab, var(--brand-primary) 4%, white);
+  --color-brand-100: color-mix(in oklab, var(--brand-primary) 8%, white);
+  --color-brand-200: color-mix(in oklab, var(--brand-primary) 16%, white);
+  --color-brand-300: color-mix(in oklab, var(--brand-primary) 30%, white);
+  --color-brand-400: color-mix(in oklab, var(--brand-primary) 50%, white);
+  --color-brand-500: color-mix(in oklab, var(--brand-primary) 68%, white);
+  --color-brand-600: color-mix(in oklab, var(--brand-primary) 84%, white);
+  --color-brand-700: var(--brand-primary);
+  --color-brand-800: color-mix(in oklab, var(--brand-primary) 82%, black);
+  --color-brand-900: color-mix(in oklab, var(--brand-primary) 62%, black);
+  --color-brand-950: color-mix(in oklab, var(--brand-primary) 42%, black);
 }
 
 @layer theme {
