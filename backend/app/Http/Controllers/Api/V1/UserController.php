@@ -5,25 +5,36 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\User\CreateUser;
 use App\Actions\User\UpdateUser;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\User\IndexUsersRequest;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserPermissionsRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Resources\User\UserResource;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\Models\Permission;
 
 class UserController extends Controller
 {
-    public function index(Request $request)
+    public function index(IndexUsersRequest $request)
     {
         Gate::authorize('users.view');
+        $filters = $request->validated();
+        $search = trim((string) ($filters['search'] ?? ''));
 
         $users = User::query()
             ->with(['roles', 'permissions'])
             ->when($request->boolean('trashed'), fn ($query) => $query->onlyTrashed())
+            ->when($search !== '', static function (Builder $query) use ($search): void {
+                $pattern = '%'.$search.'%';
+
+                $query->where(static function (Builder $query) use ($pattern): void {
+                    $query->whereLike('name', $pattern)
+                        ->orWhereLike('email', $pattern);
+                });
+            })
             ->orderBy('name')
             ->paginate(25);
 
