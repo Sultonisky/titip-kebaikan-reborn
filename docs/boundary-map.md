@@ -69,7 +69,11 @@ do not rename casually.
 
 ## Related docs
 
-- Root agent rules: `../AGENTS.md`
-- Backend agent rules: `../backend/AGENTS.md`
-- Frontend agent rules: `../frontend/AGENTS.md`
-- Optional package backlog: `./optional-dependencies.md`
+- Docs index: [`README.md`](./README.md)
+- ADR: [`adr/0001-modular-monolith.md`](./adr/0001-modular-monolith.md)
+- Architecture: [`../ARCHITECTURE.md`](../ARCHITECTURE.md)
+- API: [`../API.md`](../API.md)
+- Root agent rules: [`../AGENTS.md`](../AGENTS.md)
+- Backend agent rules: [`../backend/AGENTS.md`](../backend/AGENTS.md)
+- Frontend agent rules: [`../frontend/AGENTS.md`](../frontend/AGENTS.md)
+- Optional package backlog: [`optional-dependencies.md`](./optional-dependencies.md)
