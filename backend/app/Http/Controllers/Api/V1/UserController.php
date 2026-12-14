@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Actions\User\CreateUser;
+use App\Actions\User\UpdateUser;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\User\StoreUserRequest;
+use App\Http\Requests\User\UpdateUserPermissionsRequest;
+use App\Http\Requests\User\UpdateUserRequest;
+use App\Http\Resources\User\UserResource;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Spatie\Permission\Models\Permission;
+
+class UserController extends Controller
+{
+    public function index(Request $request)
+    {
+        Gate::authorize('users.view');
+
+        $users = User::query()
+            ->with(['roles', 'permissions'])
+            ->when($request->boolean('trashed'), fn ($query) => $query->onlyTrashed())
+            ->orderBy('name')
+            ->paginate(25);
+
+        return UserResource::collection($users);
+    }
+
+    public function store(StoreUserRequest $request, CreateUser $action): JsonResponse
+    {
+        Gate::authorize('users.create');
+
+        return (new UserResource($action->execute($request->validated())))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    public function show(User $user): UserResource
+    {
+        Gate::authorize('users.view');
+
+        return new UserResource($user->load(['roles', 'permissions']));
+    }
+
+    public function update(UpdateUserRequest $request, User $user, UpdateUser $action): UserResource
+    {
+        Gate::authorize('users.update');
+
+        return new UserResource($action->execute($user, $request->validated())->load(['roles', 'permissions']));
+    }
+
+    public function destroy(User $user): JsonResponse
+    {
+        Gate::authorize('users.delete');
+        $user->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function restore(int $id): UserResource
+    {
+        Gate::authorize('users.restore');
+        $user = User::onlyTrashed()->findOrFail($id);
+        $user->restore();
+
+        return new UserResource($user->load(['roles', 'permissions']));
+    }
+
+    public function permissions(User $user): JsonResponse
+    {
+        Gate::authorize('users.permissions.view');
+
+        return response()->json([
+            'direct_permissions' => $user->getDirectPermissions()->pluck('name')->values(),
+            'permissions' => Permission::query()
+                ->where('guard_name', 'web')
+                ->orderBy('name')
+                ->pluck('name')
+                ->values(),
+        ]);
+    }
+
+    public function updatePermissions(
+        UpdateUserPermissionsRequest $request,
+        User $user,
+    ): UserResource {
+        Gate::authorize('users.permissions.update');
+        $user->syncPermissions($request->validated('permissions'));
+
+        return new UserResource($user->fresh()->load(['roles', 'permissions']));
+    }
+}
