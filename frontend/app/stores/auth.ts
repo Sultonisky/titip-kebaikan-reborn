@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { fetchAuthUser } from '~/services/api'
+import { fetchAuthUser, login, logout } from '~/services/api'
 import type { UserSession } from '~/types/auth'
+import type { LoginInput } from '~/utils/validation'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserSession | null>(null)
@@ -28,12 +29,42 @@ export const useAuthStore = defineStore('auth', () => {
     error.value = null
   }
 
+  async function loginUser(input: LoginInput): Promise<UserSession> {
+    loading.value = true
+    error.value = null
+
+    try {
+      const session = await login(input)
+      user.value = session
+      return session
+    } catch (cause) {
+      user.value = null
+      throw cause
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function logoutUser(): Promise<void> {
+    loading.value = true
+    error.value = null
+
+    try {
+      await logout()
+      clearSession()
+    } finally {
+      loading.value = false
+    }
+  }
+
   return {
     user,
     loading,
     error,
     isAuthenticated,
     loadSession,
-    clearSession
+    clearSession,
+    loginUser,
+    logoutUser
   }
 })
