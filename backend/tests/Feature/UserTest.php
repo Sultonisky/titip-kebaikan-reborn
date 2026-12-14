@@ -84,6 +84,63 @@ class UserTest extends TestCase
             ->assertJsonPath('data.name', 'New Name');
     }
 
+    public function test_users_can_be_searched_by_name_or_email(): void
+    {
+        $actor = $this->createSuperAdmin();
+        $nameMatch = User::factory()->create([
+            'name' => 'Sample Searchable Name',
+            'email' => 'sample.name@example.com',
+        ]);
+        $nameMatch->syncRoles([UserRole::USER->value]);
+
+        $emailMatch = User::factory()->create([
+            'name' => 'Sample Contact',
+            'email' => 'sample.lookup-target@example.com',
+        ]);
+        $emailMatch->syncRoles([UserRole::USER->value]);
+
+        $other = User::factory()->create([
+            'name' => 'Sample Other',
+            'email' => 'sample.other@example.com',
+        ]);
+        $other->syncRoles([UserRole::USER->value]);
+
+        Sanctum::actingAs($actor);
+
+        $this->getJson('/api/v1/users?search=searchable')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $nameMatch->id);
+
+        $this->getJson('/api/v1/users?search=lookup-target')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $emailMatch->id);
+    }
+
+    public function test_user_search_is_applied_before_pagination(): void
+    {
+        $actor = $this->createSuperAdmin();
+
+        foreach (User::factory()->count(25)->create() as $user) {
+            $user->syncRoles([UserRole::USER->value]);
+        }
+
+        $match = User::factory()->create([
+            'name' => 'Zulu Searchable Sample',
+            'email' => 'sample.searchable@example.com',
+        ]);
+        $match->syncRoles([UserRole::USER->value]);
+
+        Sanctum::actingAs($actor);
+
+        $this->getJson('/api/v1/users?search=Searchable&page=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $match->id)
+            ->assertJsonPath('meta.total', 1);
+    }
+
     public function test_permissions_can_be_updated_per_user(): void
     {
         $actor = $this->createSuperAdmin();
