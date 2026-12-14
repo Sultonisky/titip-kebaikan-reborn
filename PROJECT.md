@@ -80,5 +80,7 @@ Exact UX and entity models evolve with product decisions; keep
 | [CHANGELOG.md](CHANGELOG.md) | Project history |
 | [AGENTS.md](AGENTS.md) | Agent / contribution rules |
 | [docs/boundary-map.md](docs/boundary-map.md) | Context ownership |
+| [docs/legacy-refine.md](docs/legacy-refine.md) | Refine map from legacy Titip Kebaikan |
+| [docs/implementation-progress.md](docs/implementation-progress.md) | Implementation status and staged backlog |
 | [docs/adr/0001-modular-monolith.md](docs/adr/0001-modular-monolith.md) | Architecture ADR |
 | [docs/optional-dependencies.md](docs/optional-dependencies.md) | Package backlog |
