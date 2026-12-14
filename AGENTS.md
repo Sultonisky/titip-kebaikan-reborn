@@ -7,6 +7,7 @@ them. Before changing code, read this file and the nearest nested instructions:
 - Backend: `backend/AGENTS.md`
 - Frontend: `frontend/AGENTS.md`
 - Boundary map: `docs/boundary-map.md`
+- Legacy refine map: `docs/legacy-refine.md` (port from old Titip Kebaikan)
 
 Skills for sensitive data live under `.agents/skills/` (and `.cursor/skills/`).
 Read them when touching dumps, seeders, credentials, or CI path guards.
@@ -202,7 +203,7 @@ Starter contexts for Titip Kebaikan (evolve with product decisions):
 | Context    | Owns                                                              |
 | ---------- | ----------------------------------------------------------------- |
 | Auth       | Login/logout, sessions, Sanctum, password/PIN flows               |
-| User       | Admin/operator accounts, roles, permissions                       |
+| User       | Super Admin/Admin/User accounts, roles, permissions per user      |
 | Campaign   | Program / kampanye kebaikan, goals, publish lifecycle             |
 | Donation   | Donasi records, status, allocation to campaigns                   |
 | Donor      | Donatur profiles and contact preferences (PII-sensitive)          |
