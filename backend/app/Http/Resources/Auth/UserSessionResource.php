@@ -24,7 +24,7 @@ class UserSessionResource extends JsonResource
             'name' => $user->name,
             'email' => $user->email,
             'roles' => $user->getRoleNames()->values(),
-            'permissions' => $user->getAllPermissions()->pluck('name')->values(),
+            'permissions' => $user->permissionNames(),
         ];
     }
 }
