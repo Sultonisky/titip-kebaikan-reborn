@@ -16,3 +16,11 @@ All notable changes to this project are documented here.
 - Standardized PHP on `^8.4` (CI `8.4.27`) with explicit required extensions.
 - Added project documentation: README, ARCHITECTURE, API, DEVELOPMENT,
   PROJECT, SECURITY, CHANGELOG.
+- Added `docs/legacy-refine.md` — inventory and port plan from legacy
+  `Titip-Kebaikan` (Laravel/Blade/Livewire) into the API + Nuxt reborn stack.
+- Added `docs/legacy-port-audit.md`, `docs/legacy-e2e-audit.md`, and
+  `docs/implementation-progress.md` for legacy mapping, final product decisions,
+  and staged implementation tracking.
+- Implemented the initial Identity phase: cookie login/logout/session,
+  Super Admin/Admin/User roles, direct user permissions, user soft-delete/restore,
+  and a Nuxt login/auth shell.
