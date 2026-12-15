@@ -179,4 +179,68 @@ class UserTest extends TestCase
             'deleted_at' => null,
         ]);
     }
+
+    public function test_admin_can_deactivate_and_activate_user(): void
+    {
+        $actor = $this->createAdminWithPermission('users.update');
+        $target = User::factory()->create(['is_active' => true]);
+        $target->syncRoles([UserRole::USER->value]);
+
+        Sanctum::actingAs($actor);
+
+        $this->patchJson('/api/v1/users/'.$target->id.'/status', [
+            'is_active' => false,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'inactive')
+            ->assertJsonPath('data.is_active', false);
+
+        $this->assertFalse($target->fresh()->is_active);
+
+        $this->patchJson('/api/v1/users/'.$target->id.'/status', [
+            'is_active' => true,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.is_active', true);
+    }
+
+    public function test_user_cannot_change_own_account_status(): void
+    {
+        $actor = $this->createAdminWithPermission('users.update');
+
+        Sanctum::actingAs($actor);
+
+        $this->patchJson('/api/v1/users/'.$actor->id.'/status', [
+            'is_active' => false,
+        ])->assertForbidden();
+    }
+
+    public function test_users_can_be_filtered_by_active_status(): void
+    {
+        $actor = $this->createSuperAdmin();
+
+        $active = User::factory()->create([
+            'name' => 'Sample Active User',
+            'is_active' => true,
+        ]);
+        $active->syncRoles([UserRole::USER->value]);
+
+        $inactive = User::factory()->inactive()->create([
+            'name' => 'Sample Inactive User',
+        ]);
+        $inactive->syncRoles([UserRole::USER->value]);
+
+        Sanctum::actingAs($actor);
+
+        $this->getJson('/api/v1/users?is_active=1&search=Sample')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $active->id])
+            ->assertJsonMissing(['id' => $inactive->id]);
+
+        $this->getJson('/api/v1/users?is_active=0&search=Sample')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $inactive->id])
+            ->assertJsonMissing(['id' => $active->id]);
+    }
 }

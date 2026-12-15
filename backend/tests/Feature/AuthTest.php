@@ -15,6 +15,8 @@ class AuthTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Sanctum stateful session/CSRF stack (same as first-party Nuxt).
+        $this->withHeader('Origin', 'http://localhost:3000');
         $this->seed(RolePermissionSeeder::class);
     }
 
@@ -47,6 +49,26 @@ class AuthTest extends TestCase
             'password' => 'wrong-password',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('email');
+    }
+
+    public function test_inactive_user_cannot_sign_in_or_use_authenticated_routes(): void
+    {
+        $user = User::factory()->inactive()->create([
+            'email' => 'sample.inactive@example.com',
+            'password' => 'password123',
+        ]);
+        $user->syncRoles([UserRole::USER->value]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'sample.inactive@example.com',
+            'password' => 'password123',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+
+        $this->actingAs($user)
+            ->getJson('/api/v1/auth/user')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Akun ini tidak aktif.');
     }
 
     public function test_authenticated_user_can_logout(): void
