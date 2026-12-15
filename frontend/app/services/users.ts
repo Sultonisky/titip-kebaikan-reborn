@@ -1,18 +1,20 @@
 import type { ApiResource } from '~/types/auth'
 import type {
   CreateUserInput,
+  FetchUsersQuery,
   PaginatedUsers,
   UpdateUserInput,
   UserRecord
 } from '~/types/users'
 import { apiFetch } from '~/services/api'
 
-export function fetchUsers(page: number, trashed: boolean, search: string) {
+export function fetchUsers(query: FetchUsersQuery) {
   return apiFetch<PaginatedUsers>('/users', {
     query: {
-      page,
-      trashed: trashed ? 1 : undefined,
-      search: search || undefined
+      page: query.page,
+      trashed: query.trashed ? 1 : undefined,
+      is_active: query.trashed ? undefined : (query.is_active === undefined ? undefined : (query.is_active ? 1 : 0)),
+      search: query.search || undefined
     }
   })
 }
@@ -28,6 +30,13 @@ export function updateUser(id: number, input: UpdateUserInput) {
   return apiFetch<ApiResource<UserRecord>>(`/users/${id}`, {
     method: 'PUT',
     body: input
+  }).then(response => response.data)
+}
+
+export function updateUserStatus(id: number, isActive: boolean) {
+  return apiFetch<ApiResource<UserRecord>>(`/users/${id}/status`, {
+    method: 'PATCH',
+    body: { is_active: isActive }
   }).then(response => response.data)
 }
 
