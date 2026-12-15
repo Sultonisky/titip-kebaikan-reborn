@@ -24,3 +24,14 @@ All notable changes to this project are documented here.
 - Implemented the initial Identity phase: cookie login/logout/session,
   Super Admin/Admin/User roles, direct user permissions, user soft-delete/restore,
   and a Nuxt login/auth shell.
+- Implemented the Campaign operator slice: category and campaign models, operator
+  CRUD/status/featured/reactivate API, append-only ledger with linked reversals,
+  Nuxt campaign management and detail pages, E2E browser tests, and campaign API
+  tests.
+- Separated `CategorySeeder` from `DatabaseSeeder` so reference data can be
+  seeded safely in any environment; demo seeder remains dev/staging-only.
+- Implemented the Donor and Donation operator slice: immutable donor/donation
+  models (no soft-delete), status machine (pending/completed/failed/expired),
+  one-time and monthly type support, operator list/detail API with
+  permission-gated filters, and Nuxt dashboard pages for donations (status +
+  type filter tabs) and donors (search + donation count).
