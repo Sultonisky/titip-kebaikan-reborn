@@ -25,6 +25,10 @@ export const dashboardNavItems: DashboardNavItem[] = [
 
 /** Topbar page title from the current path. Extend with new dashboard routes. */
 export function dashboardPageTitle(path: string): string {
+  if (path.startsWith('/dashboard/campaigns/')) {
+    return 'Detail Kampanye'
+  }
+
   if (path.startsWith('/dashboard/campaigns')) {
     return 'Manajemen Kampanye'
   }
