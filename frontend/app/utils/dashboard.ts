@@ -20,11 +20,37 @@ export const dashboardNavItems: DashboardNavItem[] = [
     label: 'Kampanye',
     icon: 'i-lucide-heart-handshake',
     to: '/dashboard/campaigns'
+  },
+  {
+    label: 'Donasi',
+    icon: 'i-lucide-hand-coins',
+    to: '/dashboard/donations'
+  },
+  {
+    label: 'Donatur',
+    icon: 'i-lucide-users-round',
+    to: '/dashboard/donors'
   }
 ]
 
 /** Topbar page title from the current path. Extend with new dashboard routes. */
 export function dashboardPageTitle(path: string): string {
+  if (path.startsWith('/dashboard/donations/')) {
+    return 'Detail Donasi'
+  }
+
+  if (path.startsWith('/dashboard/donations')) {
+    return 'Manajemen Donasi'
+  }
+
+  if (path.startsWith('/dashboard/donors/')) {
+    return 'Detail Donatur'
+  }
+
+  if (path.startsWith('/dashboard/donors')) {
+    return 'Manajemen Donatur'
+  }
+
   if (path.startsWith('/dashboard/campaigns/')) {
     return 'Detail Kampanye'
   }
