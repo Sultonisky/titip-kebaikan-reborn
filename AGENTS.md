@@ -239,6 +239,7 @@ php artisan route:list --path=api/v1
 npm run typecheck
 npm run lint
 npm run test
+npm run test:e2e
 npm run build
 ```
 
