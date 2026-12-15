@@ -4,8 +4,10 @@ namespace App\Services\Campaign;
 
 use App\Enums\CampaignLedgerEntryType;
 use App\Models\Campaign;
+use App\Models\CampaignFinancial;
 use App\Models\CampaignLedgerEntry;
 use App\Models\Category;
+use App\Support\AppliesListSorting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -37,9 +39,23 @@ class CampaignQueryService
                 });
             });
 
-        return $query
-            ->orderByDesc('created_at')
-            ->paginate($filters['per_page'] ?? 15);
+        AppliesListSorting::apply($query, $filters, [
+            'number' => 'id',
+            'name' => 'name',
+            'created_at' => 'created_at',
+            'expires_at' => 'expires_at',
+            'target_amount' => static function (Builder $builder, string $direction): void {
+                $builder->orderBy(
+                    CampaignFinancial::query()
+                        ->select('target_amount')
+                        ->whereColumn('campaign_financials.campaign_id', 'campaigns.id')
+                        ->limit(1),
+                    $direction,
+                );
+            },
+        ], 'number', 'asc');
+
+        return $query->paginate($filters['per_page'] ?? 15);
     }
 
     public function find(Campaign $campaign): Campaign
