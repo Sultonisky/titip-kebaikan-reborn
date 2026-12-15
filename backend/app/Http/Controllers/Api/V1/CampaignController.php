@@ -3,21 +3,29 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Campaign\CreateCampaign;
+use App\Actions\Campaign\CreateCampaignLedgerEntry;
 use App\Actions\Campaign\DeleteCampaign;
 use App\Actions\Campaign\ReactivateCampaign;
+use App\Actions\Campaign\ReverseCampaignLedgerEntry;
 use App\Actions\Campaign\RestoreCampaign;
 use App\Actions\Campaign\SetCampaignFeatured;
 use App\Actions\Campaign\UpdateCampaign;
 use App\Actions\Campaign\UpdateCampaignStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Campaign\IndexCampaignsRequest;
+use App\Http\Requests\Campaign\IndexCampaignLedgerEntriesRequest;
+use App\Http\Requests\Campaign\ReverseCampaignLedgerEntryRequest;
 use App\Http\Requests\Campaign\StoreCampaignRequest;
+use App\Http\Requests\Campaign\StoreCampaignLedgerEntryRequest;
 use App\Http\Requests\Campaign\UpdateCampaignFeaturedRequest;
 use App\Http\Requests\Campaign\UpdateCampaignRequest;
 use App\Http\Requests\Campaign\UpdateCampaignStatusRequest;
 use App\Http\Resources\Campaign\CampaignResource;
+use App\Http\Resources\Campaign\CampaignLedgerEntryResource;
 use App\Http\Resources\Campaign\CategoryResource;
 use App\Models\Campaign;
+use App\Models\CampaignLedgerEntry;
+use App\Models\User;
 use App\Services\Campaign\CampaignQueryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -56,6 +64,50 @@ class CampaignController extends Controller
         Gate::authorize('view', $campaign);
 
         return new CampaignResource($queryService->find($campaign));
+    }
+
+    public function ledger(
+        IndexCampaignLedgerEntriesRequest $request,
+        Campaign $campaign,
+        CampaignQueryService $queryService,
+    ): AnonymousResourceCollection {
+        Gate::authorize('viewLedger', $campaign);
+
+        return CampaignLedgerEntryResource::collection(
+            $queryService->paginateLedgerEntries($campaign, $request->validated()),
+        );
+    }
+
+    public function storeLedgerEntry(
+        StoreCampaignLedgerEntryRequest $request,
+        Campaign $campaign,
+        CreateCampaignLedgerEntry $action,
+    ): JsonResponse {
+        Gate::authorize('createLedgerEntry', $campaign);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $entry = $action->execute($campaign, $actor, $request->validated());
+
+        return CampaignLedgerEntryResource::make($entry->load('creator'))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    public function reverseLedgerEntry(
+        ReverseCampaignLedgerEntryRequest $request,
+        Campaign $campaign,
+        CampaignLedgerEntry $entry,
+        ReverseCampaignLedgerEntry $action,
+    ): CampaignLedgerEntryResource {
+        Gate::authorize('createLedgerEntry', $campaign);
+
+        /** @var User $actor */
+        $actor = $request->user();
+
+        return new CampaignLedgerEntryResource(
+            $action->execute($campaign, $entry, $actor, $request->validated('description'))->load('creator'),
+        );
     }
 
     public function update(
