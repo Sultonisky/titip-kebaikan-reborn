@@ -131,7 +131,7 @@ donation/payment outcomes.
 | Pinia / VueUse / Zod      | State, utilities, form schemas       |
 | SQLite / PostgreSQL       | Local / shared relational database   |
 | PHPUnit / Pint            | Backend tests / formatting           |
-| Vitest                    | Frontend unit tests                  |
+| Vitest / Playwright       | Frontend unit / browser E2E tests    |
 
 ---
 
@@ -240,6 +240,7 @@ Set-Location frontend
 npm run typecheck
 npm run lint
 npm run test
+npm run test:e2e
 npm run build
 ```
 
@@ -257,7 +258,7 @@ CI in `.github/workflows/ci.yml`:
 
 1. Sensitive-data checks (path blocklist + gitleaks)
 2. Backend: PHP 8.4.27, PHPUnit, Pint
-3. Frontend: Node 24.22.1, lint / typecheck / Vitest / production build
+3. Frontend: Node 24.22.1, lint / typecheck / Vitest / browser E2E / production build
 
 Deploy/Docker workflows are not included yet.
 
