@@ -14,7 +14,9 @@ export function fetchUsers(query: FetchUsersQuery) {
       page: query.page,
       trashed: query.trashed ? 1 : undefined,
       is_active: query.trashed ? undefined : (query.is_active === undefined ? undefined : (query.is_active ? 1 : 0)),
-      search: query.search || undefined
+      search: query.search || undefined,
+      sort_by: query.sort_by,
+      sort_direction: query.sort_direction
     }
   })
 }

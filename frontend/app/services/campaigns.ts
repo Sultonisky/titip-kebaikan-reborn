@@ -24,7 +24,9 @@ export function fetchCampaigns(query: CampaignQuery) {
       per_page: query.per_page,
       status: query.status,
       search: query.search || undefined,
-      category_id: query.category_id
+      category_id: query.category_id,
+      sort_by: query.sort_by,
+      sort_direction: query.sort_direction
     }
   })
 }
