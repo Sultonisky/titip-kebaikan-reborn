@@ -30,6 +30,9 @@ Read the root `AGENTS.md` and the nearest nested `AGENTS.md` before changing cod
 - Keep API access in `frontend/app/services`.
 - Keep shared state in `frontend/app/stores`.
 - Keep screens in `frontend/app/pages` and reusable UI in `frontend/app/components`.
+- Operator dashboard: follow `docs/dashboard-ui.md` and `frontend/AGENTS.md`
+  (shell = `layouts/dashboard.vue`; list screens mirror `/dashboard/users`:
+  search, filter tabs, table, pagination, modals).
 - Use explicit response types and avoid implicit `any`.
 - Never store session credentials in browser storage.
 

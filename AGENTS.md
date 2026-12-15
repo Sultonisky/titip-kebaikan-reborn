@@ -7,6 +7,7 @@ them. Before changing code, read this file and the nearest nested instructions:
 - Backend: `backend/AGENTS.md`
 - Frontend: `frontend/AGENTS.md`
 - Boundary map: `docs/boundary-map.md`
+- Dashboard UI conventions: `docs/dashboard-ui.md` (operator shell + list screens)
 - Legacy refine map: `docs/legacy-refine.md` (port from old Titip Kebaikan)
 
 Skills for sensitive data live under `.agents/skills/` (and `.cursor/skills/`).
@@ -104,10 +105,15 @@ API serialization → `backend/app/Http/Resources`.
 - Typed API client calls and shared client state.
 - Loading, empty, validation, and error UX.
 - Client-side convenience validation only (never final authority).
+- Operator dashboard chrome and list UX per `docs/dashboard-ui.md`
+  (users screen is the reference: search, filter tabs, table, pagination,
+  status/soft-delete actions, modals).
 
 HTTP access → `frontend/app/services` (or composables that wrap services).  
 Shared state → Pinia stores under `frontend/app/stores`.  
-Screens → `frontend/app/pages` (+ feature components).
+Screens → `frontend/app/pages` (+ feature components).  
+Dashboard shell → `frontend/app/layouts/dashboard.vue` +
+`frontend/app/components/dashboard/*`.
 
 ## API contract workflow
 
