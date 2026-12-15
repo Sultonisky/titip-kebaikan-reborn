@@ -4,6 +4,8 @@ export interface UserSession {
   email: string
   roles: string[]
   permissions: string[]
+  status: 'active' | 'inactive'
+  is_active: boolean
 }
 
 export type UserRole = 'super_admin' | 'admin' | 'user'

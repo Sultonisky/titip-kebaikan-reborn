@@ -1,11 +1,15 @@
 import type { UserRole } from '~/types/auth'
 
+export type UserAccountStatus = 'active' | 'inactive'
+
 export interface UserRecord {
   id: number
   name: string
   email: string
   role: UserRole
   roles: string[]
+  status: UserAccountStatus
+  is_active: boolean
   direct_permissions: string[]
   permissions: string[]
   created_at: string
@@ -33,4 +37,11 @@ export interface UpdateUserInput {
   email: string
   role: UserRole
   password?: string
+}
+
+export interface FetchUsersQuery {
+  page: number
+  search?: string
+  trashed?: boolean
+  is_active?: boolean
 }
