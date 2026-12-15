@@ -52,6 +52,8 @@ export interface CampaignQuery {
   status: CampaignStatus | 'all'
   search?: string
   category_id?: number
+  sort_by?: string
+  sort_direction?: 'asc' | 'desc'
 }
 
 export interface CampaignInput {
