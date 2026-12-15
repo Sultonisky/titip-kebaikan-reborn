@@ -49,10 +49,11 @@ or session values in browser storage.
 | POST | `/auth/login` | Public, throttled | First-party cookie login |
 | POST | `/auth/logout` | `auth:sanctum` | End current session |
 | GET | `/auth/user` | `auth:sanctum` | Current Super Admin/Admin/User session |
-| GET | `/users` | `users.view` | Paginated users; optional case-insensitive name/email search and trashed filter |
+| GET | `/users` | `users.view` | Paginated users; optional search, `is_active`, and trashed filters |
 | POST | `/users` | `users.create` | Create user and assign role/direct permissions |
 | GET | `/users/{user}` | `users.view` | User detail |
 | PUT | `/users/{user}` | `users.update` | Update user identity/role |
+| PATCH | `/users/{user}/status` | `users.update` | Activate/deactivate account (`is_active`) |
 | DELETE | `/users/{user}` | `users.delete` | Soft-delete user |
 | POST | `/users/{id}/restore` | `users.restore` | Restore trashed user |
 | GET | `/users/{user}/permissions` | `users.permissions.view` | Permission catalog/direct permissions |
@@ -81,28 +82,31 @@ Requires an authenticated Sanctum session. Example shape:
     "name": "Sample User",
     "email": "user.test@example.com",
     "roles": ["admin"],
-    "permissions": []
+    "permissions": [],
+    "status": "active",
+    "is_active": true
   }
 }
 ```
 
-Unauthenticated requests receive `401`.
+Unauthenticated requests receive `401`. Inactive accounts cannot sign in
+(same 422 as invalid credentials) and authenticated inactive sessions receive
+`403` with message `Akun ini tidak aktif.`
 
 ## Planned surfaces (not implemented yet)
 
-Prefixes are targets from the boundary map — freeze only after clients ship:
+Auth (`/auth/...`) and Users (`/users/...`) are **implemented** — see catalog above.
+Remaining prefixes are targets from the boundary map; freeze only after clients ship:
 
 | Area      | Target prefix              |
 | --------- | -------------------------- |
-| Auth      | `/auth/...`                |
-| Users     | `/users/...`               |
 | Campaigns | `/campaigns/...`           |
 | Donations | `/donations/...`           |
 | Donors    | `/donors/...`              |
 | Payments  | `/payments/...` + webhooks |
 | Content   | `/content/...`             |
 | Media     | `/media/...`               |
-| Dashboard | `/dashboard/...`           |
+| Dashboard | `/dashboard/...` (summary API; Nuxt shell already exists) |
 | Audit     | `/audit-logs/...`          |
 
 Payment integration uses Midtrans **Core API** (not Snap). Webhook routes must
