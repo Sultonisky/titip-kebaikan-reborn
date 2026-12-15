@@ -13,6 +13,7 @@ use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Requests\User\UpdateUserStatusRequest;
 use App\Http\Resources\User\UserResource;
 use App\Models\User;
+use App\Support\AppliesListSorting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -41,9 +42,17 @@ class UserController extends Controller
                     $query->whereLike('name', $pattern)
                         ->orWhereLike('email', $pattern);
                 });
-            })
-            ->orderBy('name')
-            ->paginate(25);
+            });
+
+        AppliesListSorting::apply($users, $filters, [
+            'number' => 'id',
+            'name' => 'name',
+            'email' => 'email',
+            'created_at' => 'created_at',
+            'status' => 'is_active',
+        ], 'number', 'asc');
+
+        $users = $users->paginate(25);
 
         return UserResource::collection($users);
     }
