@@ -295,6 +295,7 @@ must use fictional `Sample…` / `Test…` / Faker data only.
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Runtime architecture and layers |
 | [`docs/adr/0001-modular-monolith.md`](docs/adr/0001-modular-monolith.md) | Modular monolith ADR |
 | [`docs/boundary-map.md`](docs/boundary-map.md) | Context ownership |
+| [`docs/dashboard-ui.md`](docs/dashboard-ui.md) | Operator dashboard shell + list UI conventions |
 | [`docs/legacy-refine.md`](docs/legacy-refine.md) | Refine map from legacy Titip Kebaikan |
 | [`docs/optional-dependencies.md`](docs/optional-dependencies.md) | Package backlog |
 | [`API.md`](API.md) | API contract and endpoint catalog |
