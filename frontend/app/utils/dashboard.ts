@@ -2,6 +2,7 @@ export interface DashboardNavItem {
   label: string
   icon: string
   to: string
+  permission?: string
 }
 
 /** Sidebar links for the operator dashboard. Extend when adding routes. */
@@ -15,6 +16,12 @@ export const dashboardNavItems: DashboardNavItem[] = [
     label: 'Pengguna',
     icon: 'i-lucide-users',
     to: '/dashboard/users'
+  },
+  {
+    label: 'Hak Akses',
+    icon: 'i-lucide-key-round',
+    to: '/dashboard/permissions',
+    permission: 'users.permissions.view'
   },
   {
     label: 'Kampanye',
@@ -35,6 +42,10 @@ export const dashboardNavItems: DashboardNavItem[] = [
 
 /** Topbar page title from the current path. Extend with new dashboard routes. */
 export function dashboardPageTitle(path: string): string {
+  if (path.startsWith('/dashboard/permissions')) {
+    return 'Manajemen Hak Akses'
+  }
+
   if (path.startsWith('/dashboard/donations/')) {
     return 'Detail Donasi'
   }
