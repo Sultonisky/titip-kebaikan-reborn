@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\User\CreateUser;
 use App\Actions\User\UpdateUser;
 use App\Actions\User\UpdateUserStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\IndexUsersRequest;
 use App\Http\Requests\User\StoreUserRequest;
@@ -55,6 +56,25 @@ class UserController extends Controller
         $users = $users->paginate(25);
 
         return UserResource::collection($users);
+    }
+
+    public function permissionTargets(): JsonResponse
+    {
+        Gate::authorize('users.permissions.view');
+
+        $users = User::query()
+            ->whereDoesntHave('roles', static fn (Builder $query) => $query->where('name', UserRole::SUPER_ADMIN->value))
+            ->with('roles')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email'])
+            ->map(static fn (User $user): array => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->roleName(),
+            ]);
+
+        return response()->json(['data' => $users]);
     }
 
     public function store(StoreUserRequest $request, CreateUser $action): JsonResponse
@@ -112,6 +132,7 @@ class UserController extends Controller
     public function permissions(User $user): JsonResponse
     {
         Gate::authorize('users.permissions.view');
+        abort_if($user->hasRole(UserRole::SUPER_ADMIN->value), 404);
 
         return response()->json([
             'direct_permissions' => $user->getDirectPermissions()->pluck('name')->values(),
@@ -128,6 +149,7 @@ class UserController extends Controller
         User $user,
     ): UserResource {
         Gate::authorize('users.permissions.update');
+        abort_if($user->hasRole(UserRole::SUPER_ADMIN->value), 404);
         $user->syncPermissions($request->validated('permissions'));
 
         return new UserResource($user->fresh()->load(['roles', 'permissions']));
