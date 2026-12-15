@@ -15,11 +15,17 @@ Route::get('/health', static function (): JsonResponse {
     ]);
 })->name('api.v1.health');
 
+/*
+| Cookie/session/CSRF for first-party Nuxt come from Sanctum statefulApi()
+| (EnsureFrontendRequestsAreStateful). Do not also attach the web middleware
+| group here — double StartSession/EncryptCookies breaks SPA session restore
+| after browser refresh (competency/attendance pattern).
+*/
 Route::post('/auth/login', [AuthController::class, 'login'])
-    ->middleware(['web', 'throttle:login'])
+    ->middleware('throttle:login')
     ->name('api.v1.auth.login');
 
-Route::middleware(['web', 'auth:sanctum'])->group(function (): void {
+Route::middleware(['auth:sanctum', 'user.active'])->group(function (): void {
     Route::get('/auth/user', static function (Request $request): UserSessionResource {
         return new UserSessionResource($request->user());
     })->name('api.v1.auth.user');
@@ -35,6 +41,8 @@ Route::middleware(['web', 'auth:sanctum'])->group(function (): void {
         ->name('api.v1.users.show');
     Route::put('/users/{user}', [UserController::class, 'update'])
         ->name('api.v1.users.update');
+    Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])
+        ->name('api.v1.users.status');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])
         ->name('api.v1.users.destroy');
     Route::post('/users/{id}/restore', [UserController::class, 'restore'])
