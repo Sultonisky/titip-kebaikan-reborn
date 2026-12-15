@@ -4,6 +4,7 @@ namespace App\Services\Campaign;
 
 use App\Enums\CampaignLedgerEntryType;
 use App\Models\Campaign;
+use App\Models\CampaignLedgerEntry;
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -46,6 +47,20 @@ class CampaignQueryService
         return $this->withFinancialSummary(Campaign::query())
             ->whereKey($campaign->getKey())
             ->firstOrFail();
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return LengthAwarePaginator<CampaignLedgerEntry>
+     */
+    public function paginateLedgerEntries(Campaign $campaign, array $filters): LengthAwarePaginator
+    {
+        return $campaign->ledgerEntries()
+            ->with('creator')
+            ->withCount('reversals')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($filters['per_page'] ?? 15);
     }
 
     /**
