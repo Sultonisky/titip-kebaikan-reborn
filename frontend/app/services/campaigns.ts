@@ -1,9 +1,13 @@
 import type { ApiResource } from '~/types/auth'
 import type {
   CampaignCategory,
+  CampaignLedgerEntry,
+  CampaignLedgerEntryInput,
+  CampaignLedgerReversalInput,
   CampaignInput,
   CampaignQuery,
   CampaignRecord,
+  PaginatedCampaignLedgerEntries,
   PaginatedCampaigns
 } from '~/types/campaigns'
 import { apiFetch } from '~/services/api'
@@ -23,6 +27,38 @@ export function fetchCampaigns(query: CampaignQuery) {
       category_id: query.category_id
     }
   })
+}
+
+export function fetchCampaign(id: number) {
+  return apiFetch<ApiResource<CampaignRecord>>(`/operator/campaigns/${id}`)
+    .then(response => response.data)
+}
+
+export function fetchCampaignLedgerEntries(id: number, page = 1, perPage = 15) {
+  return apiFetch<PaginatedCampaignLedgerEntries>(`/operator/campaigns/${id}/ledger`, {
+    query: { page, per_page: perPage }
+  })
+}
+
+export function createCampaignLedgerEntry(id: number, input: CampaignLedgerEntryInput) {
+  return apiFetch<ApiResource<CampaignLedgerEntry>>(`/operator/campaigns/${id}/ledger`, {
+    method: 'POST',
+    body: input
+  }).then(response => response.data)
+}
+
+export function reverseCampaignLedgerEntry(
+  campaignId: number,
+  entryId: number,
+  input: CampaignLedgerReversalInput
+) {
+  return apiFetch<ApiResource<CampaignLedgerEntry>>(
+    `/operator/campaigns/${campaignId}/ledger/${entryId}/reverse`,
+    {
+      method: 'POST',
+      body: input
+    }
+  ).then(response => response.data)
 }
 
 export function createCampaign(input: CampaignInput) {
