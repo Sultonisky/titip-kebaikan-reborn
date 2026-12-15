@@ -143,6 +143,7 @@ karena source code atau migration sudah dibuat.
 - [x] Assign permissions directly to a user.
 - [x] User list/create/show/update/soft-delete/restore API.
 - [x] Permission update API.
+- [x] Permission-target API and direct-assignment protection; Super Admin accounts are excluded because they bypass the catalog.
 - [x] Login API (credential cocok **dan** `is_active = true`; inactive → 422 sama seperti credential salah).
 - [x] Logout API.
 - [x] Authenticated `/auth/user` session API (termasuk `status` / `is_active`).
@@ -225,7 +226,7 @@ karena source code atau migration sudah dibuat.
 - [x] User management screen for listing, creating, updating, soft-deleting, and restoring users through the existing API.
 - [x] User account status UI: filter tabs Aktif / Nonaktif / Terhapus, status badge, and activate/deactivate actions (soft-delete tetap terpisah).
 - [x] Nuxt UI search input and status tabs use server-side name/email search plus `is_active` / trashed filters across paginated user results.
-- [ ] Direct permission assignment UI for individual users.
+- [x] Direct permission assignment UI with searchable user selection, grouped catalog, and save/reset actions; Super Admin targets are excluded.
 - [x] Operator campaign management, including create/update/delete/restore/reactivate/status/featured actions.
 - [x] Ledger entry UI for operational/disbursed/volunteer values; immutable corrections use linked reversal entries.
 - [x] Donation list with status tabs (5 values), type tabs (Sekali/Bulanan), search, date range, export, sort, and pagination; detail view with donor and payment info.
