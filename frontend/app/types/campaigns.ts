@@ -64,3 +64,41 @@ export interface CampaignInput {
   target_amount: string
   expires_at?: string | null
 }
+
+export type CampaignLedgerEntryType = 'disbursed' | 'operational' | 'volunteer'
+
+export interface CampaignLedgerEntry {
+  id: number
+  campaign_id: number
+  entry_type: CampaignLedgerEntryType
+  amount: string
+  description: string
+  created_by: number
+  creator: {
+    id: number
+    name: string
+  }
+  reversal_of_id: number | null
+  is_reversed: boolean
+  created_at: string
+}
+
+export interface PaginatedCampaignLedgerEntries {
+  data: CampaignLedgerEntry[]
+  meta: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+  }
+}
+
+export interface CampaignLedgerEntryInput {
+  entry_type: CampaignLedgerEntryType
+  amount: string
+  description: string
+}
+
+export interface CampaignLedgerReversalInput {
+  description: string
+}
