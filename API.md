@@ -62,6 +62,9 @@ or session values in browser storage.
 | GET | `/operator/campaigns` | `campaigns.view` | Paginated operator list; search, category, and status filters |
 | POST | `/operator/campaigns` | `campaigns.create` | Create campaign and target financial record |
 | GET | `/operator/campaigns/{campaign}` | `campaigns.view` | Operator campaign detail |
+| GET | `/operator/campaigns/{campaign}/ledger` | `campaigns.ledger.view` | Paginated append-only financial ledger |
+| POST | `/operator/campaigns/{campaign}/ledger` | `campaigns.ledger.create` | Append a positive financial ledger entry |
+| POST | `/operator/campaigns/{campaign}/ledger/{entry}/reverse` | `campaigns.ledger.create` | Append a linked reversal with a required reason |
 | PUT | `/operator/campaigns/{campaign}` | `campaigns.update` | Update campaign content and target amount |
 | PATCH | `/operator/campaigns/{campaign}/status` | `campaigns.update` | Activate/deactivate; completed campaigns use reactivate |
 | PATCH | `/operator/campaigns/{campaign}/featured` | `campaigns.feature` | Set the single active featured campaign |
@@ -125,6 +128,14 @@ manual `collected_amount`, `disbursed_amount`, `operational_amount`, and
 entries. `collected_amount` is currently `null` because successful donations
 are not implemented yet; no collected amount is fabricated. Campaign image
 upload is deferred with the Media storage decision.
+
+Ledger entries support `disbursed`, `operational`, and `volunteer` types.
+Entries require a positive amount and description; they cannot be edited or
+deleted. A correction creates one exact, negative reversal linked to the
+original entry (`reversal_of_id`) with a required reason. Reversals cannot
+themselves be reversed; record a corrected positive entry after reversing.
+Listing is paginated with optional `page` and `per_page` (maximum 100).
+`campaigns.ledger.view` and `campaigns.ledger.create` are separate permissions.
 
 Public `GET /campaigns` and `GET /campaigns/{slug}` are not implemented in this
 operator-first slice. The `/operator` prefix keeps these future public paths
