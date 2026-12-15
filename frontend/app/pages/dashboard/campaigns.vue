@@ -81,7 +81,7 @@ const columns: TableColumn<CampaignRecord>[] = [
   { accessorKey: 'expires_at', header: 'Kedaluwarsa' },
   {
     id: 'actions',
-    header: 'Tindakan',
+    header: 'Aksi',
     enableHiding: false,
     meta: {
       class: {

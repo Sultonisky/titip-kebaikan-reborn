@@ -134,7 +134,7 @@ const columns: TableColumn<UserRecord>[] = [
   { accessorKey: 'created_at', header: 'Terdaftar' },
   {
     id: 'actions',
-    header: 'Tindakan',
+    header: 'Aksi',
     enableHiding: false,
     meta: {
       class: {

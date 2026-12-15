@@ -94,6 +94,8 @@ New CRUD/list operator screens (campaigns, donations, donors, …) should mirror
 
 - Columns: identity fields, status badge when relevant, timestamps
   (`Asia/Jakarta`), actions column centered.
+- The actions column header must use the exact label **“Aksi”** on every
+  dashboard table; do not use “Tindakan” or another variation.
 - Row actions as compact ghost `UButton`s with `UTooltip` + `aria-label`
   (edit, activate/deactivate, archive/delete, restore).
 - Block self-destructive actions (e.g. cannot deactivate/delete own user)
