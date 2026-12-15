@@ -4,7 +4,9 @@ import { useDebounceFn } from '@vueuse/core'
 import type { UserRole } from '~/types/auth'
 import type { CreateUserInput, UpdateUserInput, UserAccountStatus, UserRecord } from '~/types/users'
 import { createUser, deleteUser, fetchUsers, restoreUser, updateUser, updateUserStatus } from '~/services/users'
+import { createSortableHeader } from '~/utils/dataTable'
 import { hasUiPermission } from '~/utils/permissions'
+import { tableRowNumber } from '~/utils/tableRowNumber'
 
 // Auth + dashboard layout come from pages/dashboard.vue
 
@@ -26,6 +28,10 @@ const activeRole = ref<'all' | UserRole>('all')
 const search = ref('')
 const appliedSearch = ref('')
 const loading = ref(false)
+const sort = reactive({
+  sort_by: 'number',
+  sort_direction: 'asc' as 'asc' | 'desc'
+})
 const saving = ref(false)
 const deleting = ref(false)
 const restoringUserId = ref<number | null>(null)
@@ -126,15 +132,45 @@ const rangeEnd = computed(() => {
   return Math.min(currentPage.value * perPage.value, totalUsers.value)
 })
 
-const columns: TableColumn<UserRecord>[] = [
-  { accessorKey: 'name', header: 'Nama' },
-  { accessorKey: 'email', header: 'Email' },
-  { accessorKey: 'role', header: 'Peran' },
-  { accessorKey: 'status', header: 'Status' },
-  { accessorKey: 'created_at', header: 'Terdaftar' },
+const { sorting } = useDataTableSort(sort, () => {
+  currentPage.value = 1
+  void loadUsers()
+})
+
+const columns = computed<TableColumn<UserRecord>[]>(() => [
+  {
+    id: 'number',
+    accessorFn: row => row.id,
+    header: ({ column }) => createSortableHeader(column, 'No.'),
+    enableSorting: true,
+    enableHiding: false,
+    meta: { class: { th: 'w-14 text-center', td: 'text-center text-muted' } }
+  },
+  {
+    accessorKey: 'name',
+    header: ({ column }) => createSortableHeader(column, 'Nama')
+  },
+  {
+    accessorKey: 'email',
+    header: ({ column }) => createSortableHeader(column, 'Email')
+  },
+  {
+    accessorKey: 'role',
+    header: 'Peran',
+    enableSorting: false
+  },
+  {
+    accessorKey: 'status',
+    header: ({ column }) => createSortableHeader(column, 'Status')
+  },
+  {
+    accessorKey: 'created_at',
+    header: ({ column }) => createSortableHeader(column, 'Terdaftar')
+  },
   {
     id: 'actions',
     header: 'Aksi',
+    enableSorting: false,
     enableHiding: false,
     meta: {
       class: {
@@ -143,7 +179,7 @@ const columns: TableColumn<UserRecord>[] = [
       }
     }
   }
-]
+])
 
 function getErrorStatus(error: unknown): number | undefined {
   if (typeof error !== 'object' || error === null) {
@@ -218,7 +254,9 @@ async function loadUsers(): Promise<void> {
       page: currentPage.value,
       trashed: showTrashed.value,
       is_active: showTrashed.value ? undefined : activeStatus.value === 'active',
-      search: appliedSearch.value
+      search: appliedSearch.value,
+      sort_by: sort.sort_by,
+      sort_direction: sort.sort_direction
     })
     users.value = response.data
     currentPage.value = response.meta.current_page
@@ -523,15 +561,17 @@ onMounted(() => {
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <DashboardTableSkeleton
         v-if="loading"
-        :columns="6"
+        :columns="7"
       />
       <div
         v-else
         class="overflow-x-auto"
       >
         <UTable
+          v-model:sorting="sorting"
           :data="filteredUsers"
           :columns="columns"
+          manual-sorting
         >
           <template #empty>
             <DashboardEmpty
@@ -543,6 +583,18 @@ onMounted(() => {
                   ? 'Tidak ada pengguna nonaktif yang cocok dengan filter.'
                   : 'Coba ubah pencarian atau filter peran/status.'"
             />
+          </template>
+          <template #number-cell="{ row }">
+            {{ activeRole === 'all'
+              ? tableRowNumber({
+                  index: row.index,
+                  page: currentPage,
+                  perPage,
+                  total: totalUsers,
+                  sortBy: sort.sort_by,
+                  sortDirection: sort.sort_direction
+                })
+              : row.index + 1 }}
           </template>
 
           <template #name-cell="{ row }">
