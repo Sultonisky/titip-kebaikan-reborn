@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call(RolePermissionSeeder::class);
+        $this->call(CategorySeeder::class);
 
         $password = config('app.sample_super_admin_password');
         if (! is_string($password) || $password === '') {

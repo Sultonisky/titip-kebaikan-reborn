@@ -22,6 +22,15 @@ class RolePermissionSeeder extends Seeder
             'users.restore',
             'users.permissions.view',
             'users.permissions.update',
+            'campaigns.view',
+            'campaigns.create',
+            'campaigns.update',
+            'campaigns.delete',
+            'campaigns.restore',
+            'campaigns.reactivate',
+            'campaigns.feature',
+            'campaigns.ledger.view',
+            'campaigns.ledger.create',
         ];
 
         foreach ($permissions as $permission) {
