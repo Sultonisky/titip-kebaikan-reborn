@@ -31,6 +31,8 @@ class RolePermissionSeeder extends Seeder
             'campaigns.feature',
             'campaigns.ledger.view',
             'campaigns.ledger.create',
+            'donations.view',
+            'donors.view',
         ];
 
         foreach ($permissions as $permission) {
