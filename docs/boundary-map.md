@@ -33,6 +33,10 @@ Not separately deployed microservices. Contexts are code boundaries.
 Prefixes are targets for greenfield growth. Freeze contracts once clients ship;
 do not rename casually.
 
+Legacy domain mapping (Program → Campaign, Donator → Donor, Midtrans webhook,
+LPYA deferred, …) is documented in
+[`legacy-refine.md`](./legacy-refine.md).
+
 ## Layer placement (backend)
 
 | Concern              | Location                         |
@@ -50,17 +54,35 @@ do not rename casually.
 | Concern                 | Location                    |
 | ----------------------- | --------------------------- |
 | Routes / screens        | `app/pages/`                |
+| Operator dashboard shell| `app/layouts/dashboard.vue` |
+| Dashboard helpers       | `app/components/dashboard/` |
 | Reusable UI             | `app/components/`           |
 | Shared client state     | `app/stores/`               |
 | HTTP / API access       | `app/services/`             |
 | Shared types            | `app/types/`                |
 | UX-only route gates     | `app/middleware/`           |
 
+Operator UI conventions (shell, list/search/tabs/table/pagination, users as
+template): [`dashboard-ui.md`](./dashboard-ui.md).
+
 ## Cross-context rules
 
 - Do not duplicate another context's business rules.
 - Controllers and Resources are not coordination hubs for multi-context writes;
   use an Action that explicitly orchestrates.
+- Campaign is the Reborn name for legacy Program.
+- Successful donations are the only source of campaign collected amount.
+- Manual donation entry from the dashboard is forbidden.
+- Operational, disbursed, and volunteer values require per-user permission and
+  a separate ledger entry.
+- Financial totals must be derived dynamically from authoritative donation and
+  ledger data.
+- Force-delete is disabled; sensitive and historical data is retained.
+- Reborn roles are `super_admin`, `admin`, and `user`; permissions are assigned
+  per user, not inherited from role.
+- Kotak Amal is a later Campaign subtype/content feature.
+- LPYA is a later PII-sensitive context with permissions and private storage.
+- Qurban is out of scope for now.
 - Payment gateways return **facts**; Laravel Actions decide donation/payment
   business outcomes. Midtrans integration is **Core API** (`Midtrans\CoreApi`),
   not Snap UI / Snap.js, unless product explicitly changes that.
@@ -76,4 +98,5 @@ do not rename casually.
 - Root agent rules: [`../AGENTS.md`](../AGENTS.md)
 - Backend agent rules: [`../backend/AGENTS.md`](../backend/AGENTS.md)
 - Frontend agent rules: [`../frontend/AGENTS.md`](../frontend/AGENTS.md)
+- Legacy refine map: [`legacy-refine.md`](./legacy-refine.md)
 - Optional package backlog: [`optional-dependencies.md`](./optional-dependencies.md)
