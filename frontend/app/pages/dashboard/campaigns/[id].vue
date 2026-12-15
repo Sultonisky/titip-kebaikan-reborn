@@ -58,6 +58,12 @@ const entryTypeLabels: Record<CampaignLedgerEntryType, string> = {
 }
 
 const columns: TableColumn<CampaignLedgerEntry>[] = [
+  {
+    id: 'number',
+    header: 'No.',
+    enableHiding: false,
+    meta: { class: { th: 'w-14 text-center', td: 'text-center text-muted' } }
+  },
   { accessorKey: 'created_at', header: 'Tanggal' },
   { accessorKey: 'entry_type', header: 'Jenis' },
   { accessorKey: 'amount', header: 'Nominal' },
@@ -415,7 +421,7 @@ onMounted(() => {
         <template v-if="canViewLedger">
           <DashboardTableSkeleton
             v-if="loading && ledgerEntries.length === 0"
-            :columns="6"
+            :columns="7"
           />
           <div
             v-else
@@ -431,6 +437,9 @@ onMounted(() => {
                   title="Belum ada catatan keuangan"
                   description="Catatan yang ditambahkan akan muncul di sini."
                 />
+              </template>
+              <template #number-cell="{ row }">
+                {{ (ledgerPage - 1) * 15 + row.index + 1 }}
               </template>
               <template #created_at-cell="{ row }">
                 <span class="whitespace-nowrap text-muted">{{ formatDateTime(row.original.created_at) }}</span>

@@ -18,8 +18,10 @@ import {
   updateCampaignFeatured,
   updateCampaignStatus
 } from '~/services/campaigns'
+import { createSortableHeader } from '~/utils/dataTable'
 import { hasUiPermission } from '~/utils/permissions'
 import { createRequestSequence } from '~/utils/request-sequence'
+import { tableRowNumber } from '~/utils/tableRowNumber'
 
 useSeoMeta({
   title: 'Kampanye | Titip Kebaikan',
@@ -41,6 +43,10 @@ const selectedCategory = ref<number | 'all'>('all')
 const search = ref('')
 const appliedSearch = ref('')
 const loading = ref(false)
+const sort = reactive({
+  sort_by: 'number',
+  sort_direction: 'asc' as 'asc' | 'desc'
+})
 const saving = ref(false)
 const restoringId = ref<number | null>(null)
 const formOpen = ref(false)
@@ -73,15 +79,47 @@ const categoryOptions = computed(() => [
   ...categories.value.map(category => ({ label: category.name, value: category.id }))
 ])
 
-const columns: TableColumn<CampaignRecord>[] = [
-  { accessorKey: 'name', header: 'Kampanye' },
-  { accessorKey: 'category', header: 'Kategori' },
-  { id: 'target_amount', accessorFn: campaign => campaign.financials.target_amount, header: 'Target' },
-  { accessorKey: 'status', header: 'Status' },
-  { accessorKey: 'expires_at', header: 'Kedaluwarsa' },
+const { sorting } = useDataTableSort(sort, () => {
+  currentPage.value = 1
+  void loadCampaigns()
+})
+
+const columns = computed<TableColumn<CampaignRecord>[]>(() => [
+  {
+    id: 'number',
+    accessorFn: row => row.id,
+    header: ({ column }) => createSortableHeader(column, 'No.'),
+    enableSorting: true,
+    enableHiding: false,
+    meta: { class: { th: 'w-14 text-center', td: 'text-center text-muted' } }
+  },
+  {
+    accessorKey: 'name',
+    header: ({ column }) => createSortableHeader(column, 'Kampanye')
+  },
+  {
+    accessorKey: 'category',
+    header: 'Kategori',
+    enableSorting: false
+  },
+  {
+    id: 'target_amount',
+    accessorFn: campaign => campaign.financials.target_amount,
+    header: ({ column }) => createSortableHeader(column, 'Target')
+  },
+  {
+    accessorKey: 'status',
+    header: 'Status',
+    enableSorting: false
+  },
+  {
+    accessorKey: 'expires_at',
+    header: ({ column }) => createSortableHeader(column, 'Kedaluwarsa')
+  },
   {
     id: 'actions',
     header: 'Aksi',
+    enableSorting: false,
     enableHiding: false,
     meta: {
       class: {
@@ -90,7 +128,7 @@ const columns: TableColumn<CampaignRecord>[] = [
       }
     }
   }
-]
+])
 
 const form = reactive({
   name: '',
@@ -263,7 +301,9 @@ async function loadCampaigns(): Promise<void> {
       per_page: perPage.value,
       status: activeStatus.value,
       category_id: selectedCategory.value === 'all' ? undefined : selectedCategory.value,
-      search: appliedSearch.value
+      search: appliedSearch.value,
+      sort_by: sort.sort_by,
+      sort_direction: sort.sort_direction
     })
     if (!campaignRequests.isCurrent(requestId)) {
       return
@@ -546,15 +586,17 @@ onMounted(() => {
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <DashboardTableSkeleton
         v-if="loading"
-        :columns="6"
+        :columns="7"
       />
       <div
         v-else
         class="overflow-x-auto"
       >
         <UTable
+          v-model:sorting="sorting"
           :data="campaigns"
           :columns="columns"
+          manual-sorting
         >
           <template #empty>
             <DashboardEmpty
@@ -562,6 +604,16 @@ onMounted(() => {
               title="Tidak ada kampanye"
               description="Coba ubah pencarian atau filter yang dipilih."
             />
+          </template>
+          <template #number-cell="{ row }">
+            {{ tableRowNumber({
+              index: row.index,
+              page: currentPage,
+              perPage,
+              total: totalCampaigns,
+              sortBy: sort.sort_by,
+              sortDirection: sort.sort_direction
+            }) }}
           </template>
           <template #name-cell="{ row }">
             <div class="min-w-48">
