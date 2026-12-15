@@ -54,6 +54,7 @@ Rules:
 | `DashboardEmpty` | Empty table / empty section state |
 | `DashboardTableSkeleton` | Loading skeleton for list tables |
 | `DashboardFilterResetButton` | Clear search + filters when dirty |
+| `DashboardDateRangeFilter` | Rentang tanggal (`UInputDate` + `UCalendar` popover); `v-model:date-from` / `v-model:date-to` sebagai `YYYY-MM-DD` |
 
 ## List / management screen pattern (users is the template)
 
@@ -67,11 +68,14 @@ New CRUD/list operator screens (campaigns, donations, donors, …) should mirror
 2. **Filter tabs** — one or more `UTabs` rows (`:content="false"`):
    - dimension tabs (e.g. role / category)
    - status tabs (e.g. Aktif / Nonaktif / Terhapus)
-3. **Table card** — `UCard` with zero body padding wrapping `UTable`.
-4. **Pagination row** — “Menampilkan X–Y dari Z” + `UPagination` when the
+3. **Date range** — only on transactional lists (e.g. Donasi), not master
+   directories (e.g. Donatur). Put `DashboardDateRangeFilter` with `compact` in
+   the toolbar **after the search bar**. Keep ISO strings for query/export.
+4. **Table card** — `UCard` with zero body padding wrapping `UTable`.
+5. **Pagination row** — “Menampilkan X–Y dari Z” + `UPagination` when the
    active filter uses server totals (do not paginate a client-only subset as if
    it were the full server page).
-5. **Modals** — create/edit, confirm status change, confirm delete/restore;
+6. **Modals** — create/edit, confirm status change, confirm delete/restore;
    validation errors via `UAlert` inside the form modal.
 
 ### Data and permissions
@@ -92,6 +96,16 @@ New CRUD/list operator screens (campaigns, donations, donors, …) should mirror
 
 ### Table UX
 
+- Add a leading **“No.”** column to dashboard data tables. Number rows by their
+  displayed order and continue numbering across server-paginated pages; the
+  first row is number 1, and its meaning follows the active sort order (not a
+  permanent record ID).
+- **Server-side column sort** (sibling Attendance pattern): `UTable` with
+  `v-model:sorting`, `manual-sorting`, `createSortableHeader`, and
+  `useDataTableSort` bridging to API `sort_by` / `sort_direction`. Default
+  sort is **No.** (`sort_by=number`, `asc` → `id` asc, display 1…n). The No.
+  column itself is sortable; `number` desc counts down from total via
+  `tableRowNumber`. Other non-sortable columns set `enableSorting: false`.
 - Columns: identity fields, status badge when relevant, timestamps
   (`Asia/Jakarta`), actions column centered.
 - The actions column header must use the exact label **“Aksi”** on every
