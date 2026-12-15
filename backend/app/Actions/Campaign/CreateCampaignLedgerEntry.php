@@ -2,7 +2,6 @@
 
 namespace App\Actions\Campaign;
 
-use App\Enums\CampaignLedgerEntryType;
 use App\Models\Campaign;
 use App\Models\CampaignLedgerEntry;
 use App\Models\User;
