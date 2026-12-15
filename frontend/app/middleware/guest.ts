@@ -1,3 +1,7 @@
+/**
+ * UX gate only — session restore is browser-side because Sanctum cookies are on
+ * the API origin (see middleware/auth.ts).
+ */
 export default defineNuxtRouteMiddleware(async () => {
   if (import.meta.server) {
     return
@@ -5,7 +9,7 @@ export default defineNuxtRouteMiddleware(async () => {
 
   const auth = useAuthStore()
 
-  if (!auth.user) {
+  if (!auth.initialized) {
     await auth.loadSession()
   }
 
