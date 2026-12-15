@@ -51,6 +51,7 @@ or session values in browser storage.
 | GET | `/auth/user` | `auth:sanctum` | Current Super Admin/Admin/User session |
 | GET | `/users` | `users.view` | Paginated users; optional search, `is_active`, and trashed filters |
 | POST | `/users` | `users.create` | Create user and assign role/direct permissions |
+| GET | `/users/permission-targets` | `users.permissions.view` | User choices for permission assignment; excludes Super Admin accounts |
 | GET | `/users/{user}` | `users.view` | User detail |
 | PUT | `/users/{user}` | `users.update` | Update user identity/role |
 | PATCH | `/users/{user}/status` | `users.update` | Activate/deactivate account (`is_active`) |
