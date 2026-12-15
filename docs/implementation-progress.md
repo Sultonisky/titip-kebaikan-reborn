@@ -275,8 +275,8 @@ Every implementation phase is complete only after all applicable items pass:
 
 ## Export + date range (operator Donasi/Donatur)
 
-Central notes (menggantikan root `EXPORT_*` / docs export UI, serta
-`backend/docs/export-features.md` + `backend/docs/setup-export-permissions.md`).
+Central notes (menggantikan root/docs/backend export notes serta
+`frontend/EXPORT_INTEGRATION.md`).
 
 ### Export API
 
@@ -311,12 +311,23 @@ pernah di-export; timestamp `Asia/Jakarta`.
 
 - URL builders di `frontend/app/services/donations.ts`:
   `buildDonationsExportUrl`, `buildDonationExportUrl`,
-  `buildDonorsExportUrl`, `buildDonorExportUrl`
-- Download: `window.location.href = url` (bukan `fetch`/`apiFetch` untuk file)
-- Query: ikut filter aktif list (status/type/search/date/sort bila relevan)
-- UI: tombol mass (toolbar, `color="success"`) + icon per-row; tampil hanya jika
-  `hasUiPermission(..., 'donations.export'|'donors.export')`
-- Pages: `/dashboard/donations`, `/dashboard/donors` (+ detail row action)
+  `buildDonorsExportUrl`, `buildDonorExportUrl` (pakai `apiBaseUrl` runtime config)
+- Download: `window.location.href = url` (bukan `fetch`/`apiFetch`) agar browser
+  ikut cookie Sanctum + dialog download dari `BinaryFileResponse`
+- Query mass: ikut filter aktif list (status/type/search/date/sort bila relevan)
+- UI Donasi/Donatur:
+  - Mass: toolbar, icon `i-lucide-download`, label Export, `color="success"` /
+    `variant="soft"`, `v-if` permission
+  - Per-row: kolom Aksi, icon `i-lucide-file-down`, `variant="ghost"`, tooltip +
+    `aria-label`
+- Permission UX: `hasUiPermission(..., 'donations.export'|'donors.export')`
+- Tidak perlu loading state khusus; error HTTP di-handle browser
+
+**Manual smoke (frontend):**
+
+- [ ] Mass/single export Donasi & Donatur (dengan & tanpa filter/search)
+- [ ] Nama file Excel sesuai pola; isi selaras list; anonim tanpa PII
+- [ ] Tanpa `*.export` → tombol hilang; hit URL langsung → 403
 
 ### Flow (ringkas)
 
