@@ -9,7 +9,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'open-mobile-nav': []
   'toggle-sidebar': []
-  logout: []
+  'logout': []
 }>()
 
 const auth = useAuthStore()
@@ -81,8 +81,8 @@ const userInitials = computed(() => {
       <UButton
         icon="i-lucide-log-out"
         aria-label="Keluar"
-        color="neutral"
-        variant="ghost"
+        color="error"
+        variant="soft"
         :loading="props.logoutLoading"
         @click="emit('logout')"
       >
