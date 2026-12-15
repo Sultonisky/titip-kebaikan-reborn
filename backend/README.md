@@ -11,7 +11,8 @@ composer install
 Copy-Item .env.example .env
 php artisan key:generate
 php artisan migrate
-php artisan db:seed
+php artisan db:seed --class=CategorySeeder   # reference data — safe on any env
+php artisan db:seed                          # demo users — dev/staging only
 php artisan serve
 ```
 
