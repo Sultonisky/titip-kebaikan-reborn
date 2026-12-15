@@ -13,6 +13,12 @@ Route::prefix('operator')->name('api.v1.operator.')->middleware(['auth:sanctum',
         ->name('campaigns.store');
     Route::get('/campaigns/{campaign}', [CampaignController::class, 'show'])
         ->name('campaigns.show');
+    Route::get('/campaigns/{campaign}/ledger', [CampaignController::class, 'ledger'])
+        ->name('campaigns.ledger.index');
+    Route::post('/campaigns/{campaign}/ledger', [CampaignController::class, 'storeLedgerEntry'])
+        ->name('campaigns.ledger.store');
+    Route::post('/campaigns/{campaign}/ledger/{entry}/reverse', [CampaignController::class, 'reverseLedgerEntry'])
+        ->name('campaigns.ledger.reverse');
     Route::put('/campaigns/{campaign}', [CampaignController::class, 'update'])
         ->name('campaigns.update');
     Route::patch('/campaigns/{campaign}/status', [CampaignController::class, 'updateStatus'])
