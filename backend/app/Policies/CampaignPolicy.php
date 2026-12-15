@@ -46,4 +46,14 @@ class CampaignPolicy
     {
         return $user->can('campaigns.feature');
     }
+
+    public function viewLedger(User $user, Campaign $campaign): bool
+    {
+        return $user->can('campaigns.ledger.view');
+    }
+
+    public function createLedgerEntry(User $user, Campaign $campaign): bool
+    {
+        return $user->can('campaigns.ledger.create');
+    }
 }
