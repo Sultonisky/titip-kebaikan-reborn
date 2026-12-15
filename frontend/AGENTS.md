@@ -118,7 +118,8 @@ Follow `../docs/dashboard-ui.md`. Do not invent a second dashboard chrome.
   toolbar (copy + count, search, filter reset, Tambah) → `UTabs` filters →
   `UCard` + `UTable` (skeleton / empty) → pagination → confirm/edit modals.
 - Reuse `DashboardEmpty`, `DashboardTableSkeleton`,
-  `DashboardFilterResetButton`.
+  `DashboardFilterResetButton`, and `DashboardDateRangeFilter` (for
+  `date_from`/`date_to` filters — do not invent raw dual `type="date"` inputs).
 - Server-side search/filters/pagination via `services/*`. Soft-delete and
   `is_active` (or equivalent status) stay separate when both exist.
 - Permission checks in UI are UX only; Laravel remains authority.
