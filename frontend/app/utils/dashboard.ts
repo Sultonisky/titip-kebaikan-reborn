@@ -15,11 +15,20 @@ export const dashboardNavItems: DashboardNavItem[] = [
     label: 'Pengguna',
     icon: 'i-lucide-users',
     to: '/dashboard/users'
+  },
+  {
+    label: 'Kampanye',
+    icon: 'i-lucide-heart-handshake',
+    to: '/dashboard/campaigns'
   }
 ]
 
 /** Topbar page title from the current path. Extend with new dashboard routes. */
 export function dashboardPageTitle(path: string): string {
+  if (path.startsWith('/dashboard/campaigns')) {
+    return 'Manajemen Kampanye'
+  }
+
   if (path.startsWith('/dashboard/users')) {
     return 'Manajemen Pengguna'
   }
