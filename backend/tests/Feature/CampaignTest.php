@@ -174,6 +174,135 @@ class CampaignTest extends TestCase
             ->assertJsonPath('data.financials.collected_amount', null);
     }
 
+    public function test_campaign_ledger_requires_its_specific_permissions(): void
+    {
+        $campaign = Campaign::factory()->create();
+        $this->getJson('/api/v1/operator/campaigns/'.$campaign->id.'/ledger')->assertUnauthorized();
+
+        Sanctum::actingAs($this->adminWithPermission('campaigns.view'));
+
+        $this->getJson('/api/v1/operator/campaigns/'.$campaign->id.'/ledger')->assertForbidden();
+        $this->postJson('/api/v1/operator/campaigns/'.$campaign->id.'/ledger', [
+            'entry_type' => 'operational',
+            'amount' => '100.00',
+            'description' => 'Sample biaya operasional',
+        ])->assertForbidden();
+
+        Sanctum::actingAs($this->adminWithPermission('campaigns.ledger.create'));
+
+        $this->postJson('/api/v1/operator/campaigns/'.$campaign->id.'/ledger', [
+            'entry_type' => 'operational',
+            'amount' => '100.00',
+            'description' => 'Sample biaya operasional',
+        ])->assertCreated();
+        $this->getJson('/api/v1/operator/campaigns/'.$campaign->id.'/ledger')->assertForbidden();
+    }
+
+    public function test_authorized_operator_can_create_and_list_campaign_ledger_entries(): void
+    {
+        $actor = $this->superAdmin();
+        $campaign = Campaign::factory()->create();
+        Sanctum::actingAs($actor);
+
+        $this->postJson('/api/v1/operator/campaigns/'.$campaign->id.'/ledger', [
+            'entry_type' => 'operational',
+            'amount' => '1250.00',
+            'description' => 'Sample biaya operasional',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.campaign_id', $campaign->id)
+            ->assertJsonPath('data.entry_type', 'operational')
+            ->assertJsonPath('data.amount', '1250.00')
+            ->assertJsonPath('data.created_by', $actor->id)
+            ->assertJsonPath('data.creator.name', $actor->name)
+            ->assertJsonPath('data.reversal_of_id', null);
+
+        $this->getJson('/api/v1/operator/campaigns/'.$campaign->id.'/ledger')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.description', 'Sample biaya operasional');
+
+        $this->getJson('/api/v1/operator/campaigns/'.$campaign->id)
+            ->assertOk()
+            ->assertJsonPath('data.financials.operational_amount', '1250.00');
+    }
+
+    public function test_campaign_ledger_rejects_invalid_entries(): void
+    {
+        $campaign = Campaign::factory()->create();
+        Sanctum::actingAs($this->superAdmin());
+
+        $this->postJson('/api/v1/operator/campaigns/'.$campaign->id.'/ledger', [
+            'entry_type' => 'unknown',
+            'amount' => '0.00',
+            'description' => '',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['entry_type', 'amount', 'description']);
+        $this->assertDatabaseCount('campaign_ledger_entries', 0);
+    }
+
+    public function test_campaign_ledger_reversal_is_linked_immutable_and_only_allowed_once(): void
+    {
+        $actor = $this->superAdmin();
+        $campaign = Campaign::factory()->create();
+        Sanctum::actingAs($actor);
+
+        $created = $this->postJson('/api/v1/operator/campaigns/'.$campaign->id.'/ledger', [
+            'entry_type' => 'disbursed',
+            'amount' => '2500.00',
+            'description' => 'Sample penyaluran dana',
+        ])->assertCreated();
+        $entryId = $created->json('data.id');
+
+        $reversed = $this->postJson(
+            '/api/v1/operator/campaigns/'.$campaign->id.'/ledger/'.$entryId.'/reverse',
+            ['description' => 'Koreksi Sample penyaluran ganda'],
+        )
+            ->assertCreated()
+            ->assertJsonPath('data.amount', '-2500.00')
+            ->assertJsonPath('data.reversal_of_id', $entryId)
+            ->assertJsonPath('data.description', 'Koreksi Sample penyaluran ganda');
+        $reversalId = $reversed->json('data.id');
+
+        $this->assertDatabaseHas('campaign_ledger_entries', [
+            'id' => $entryId,
+            'amount' => '2500.00',
+            'reversal_of_id' => null,
+        ]);
+        $this->getJson('/api/v1/operator/campaigns/'.$campaign->id)
+            ->assertOk()
+            ->assertJsonPath('data.financials.disbursed_amount', '0.00');
+
+        $this->postJson(
+            '/api/v1/operator/campaigns/'.$campaign->id.'/ledger/'.$entryId.'/reverse',
+            ['description' => 'Sample pembalikan kedua'],
+        )->assertUnprocessable();
+        $this->postJson(
+            '/api/v1/operator/campaigns/'.$campaign->id.'/ledger/'.$reversalId.'/reverse',
+            ['description' => 'Sample pembalikan reversal'],
+        )->assertUnprocessable();
+    }
+
+    public function test_campaign_ledger_cannot_reverse_an_entry_from_another_campaign(): void
+    {
+        $actor = $this->superAdmin();
+        $campaign = Campaign::factory()->create();
+        $otherCampaign = Campaign::factory()->create();
+        $entry = CampaignLedgerEntry::factory()->create([
+            'campaign_id' => $otherCampaign->id,
+            'created_by' => $actor->id,
+            'entry_type' => 'operational',
+            'amount' => '500.00',
+        ]);
+        Sanctum::actingAs($actor);
+
+        $this->postJson(
+            '/api/v1/operator/campaigns/'.$campaign->id.'/ledger/'.$entry->id.'/reverse',
+            ['description' => 'Sample koreksi lintas kampanye'],
+        )->assertNotFound();
+    }
+
     public function test_campaign_status_featured_soft_delete_and_restore_rules(): void
     {
         $actor = $this->superAdmin();
