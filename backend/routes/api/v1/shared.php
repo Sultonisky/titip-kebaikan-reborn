@@ -37,6 +37,8 @@ Route::middleware(['auth:sanctum', 'user.active'])->group(function (): void {
         ->name('api.v1.users.index');
     Route::post('/users', [UserController::class, 'store'])
         ->name('api.v1.users.store');
+    Route::get('/users/permission-targets', [UserController::class, 'permissionTargets'])
+        ->name('api.v1.users.permission-targets');
     Route::get('/users/{user}', [UserController::class, 'show'])
         ->name('api.v1.users.show');
     Route::put('/users/{user}', [UserController::class, 'update'])
