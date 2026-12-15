@@ -155,6 +155,18 @@ class CampaignTest extends TestCase
             ->assertJsonPath('meta.total', 1);
     }
 
+    public function test_campaigns_can_be_sorted_by_name(): void
+    {
+        Campaign::factory()->create(['name' => 'Sample Zulu Campaign Sort']);
+        Campaign::factory()->create(['name' => 'Sample Alpha Campaign Sort']);
+
+        Sanctum::actingAs($this->superAdmin());
+
+        $this->getJson('/api/v1/operator/campaigns?status=all&search=Campaign%20Sort&sort_by=name&sort_direction=asc')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Sample Alpha Campaign Sort');
+    }
+
     public function test_financial_ledger_totals_are_derived_without_allowing_collected_edits(): void
     {
         $actor = $this->superAdmin();

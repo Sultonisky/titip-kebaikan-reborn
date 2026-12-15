@@ -141,6 +141,29 @@ class UserTest extends TestCase
             ->assertJsonPath('meta.total', 1);
     }
 
+    public function test_users_can_be_sorted_by_email(): void
+    {
+        $actor = $this->createSuperAdmin();
+
+        $zeta = User::factory()->create([
+            'name' => 'Sample Sort Zeta',
+            'email' => 'sample.sort.zeta@example.com',
+        ]);
+        $zeta->syncRoles([UserRole::USER->value]);
+
+        $alpha = User::factory()->create([
+            'name' => 'Sample Sort Alpha',
+            'email' => 'sample.sort.alpha@example.com',
+        ]);
+        $alpha->syncRoles([UserRole::USER->value]);
+
+        Sanctum::actingAs($actor);
+
+        $this->getJson('/api/v1/users?search=sample.sort&sort_by=email&sort_direction=asc')
+            ->assertOk()
+            ->assertJsonPath('data.0.email', 'sample.sort.alpha@example.com');
+    }
+
     public function test_permissions_can_be_updated_per_user(): void
     {
         $actor = $this->createSuperAdmin();
