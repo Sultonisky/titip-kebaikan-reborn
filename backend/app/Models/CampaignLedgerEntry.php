@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
-#[Fillable(['campaign_id', 'created_by', 'entry_type', 'amount', 'description'])]
+#[Fillable(['campaign_id', 'created_by', 'entry_type', 'amount', 'description', 'reversal_of_id'])]
 class CampaignLedgerEntry extends Model
 {
     /** @use HasFactory<CampaignLedgerEntryFactory> */
@@ -20,7 +21,7 @@ class CampaignLedgerEntry extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['campaign_id', 'created_by', 'entry_type', 'amount', 'description'])
+            ->logOnly(['campaign_id', 'created_by', 'entry_type', 'amount', 'description', 'reversal_of_id'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
@@ -33,6 +34,16 @@ class CampaignLedgerEntry extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function reversalOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reversal_of_id');
+    }
+
+    public function reversals(): HasMany
+    {
+        return $this->hasMany(self::class, 'reversal_of_id');
     }
 
     protected function casts(): array
