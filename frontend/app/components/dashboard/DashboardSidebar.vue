@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { dashboardNavItems, isDashboardNavActive } from '~/utils/dashboard'
+import { hasUiPermission } from '~/utils/permissions'
 
 const props = withDefaults(
   defineProps<{
@@ -11,6 +12,12 @@ const props = withDefaults(
 )
 
 const route = useRoute()
+const auth = useAuthStore()
+const visibleNavItems = computed(() =>
+  dashboardNavItems.filter(item =>
+    !item.permission || hasUiPermission(auth.user, item.permission)
+  )
+)
 </script>
 
 <template>
@@ -46,7 +53,7 @@ const route = useRoute()
       aria-label="Navigasi dashboard"
     >
       <NuxtLink
-        v-for="item in dashboardNavItems"
+        v-for="item in visibleNavItems"
         :key="item.to"
         :to="item.to"
         class="flex items-center rounded-md px-2.5 py-2.5 transition-colors"
