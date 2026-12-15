@@ -21,10 +21,18 @@ useSeoMeta({
   ogDescription: description,
   twitterCard: 'summary_large_image'
 })
+
+const toaster = {
+  position: 'top-right' as const,
+  duration: 4500,
+  expand: false,
+  progress: true,
+  portal: true
+}
 </script>
 
 <template>
-  <UApp>
+  <UApp :toaster="toaster">
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
