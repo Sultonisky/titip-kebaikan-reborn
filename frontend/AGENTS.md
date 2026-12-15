@@ -1,8 +1,9 @@
 # Frontend Agent Instructions
 
 These instructions apply to the Nuxt application in this directory. Read them
-together with the repository-level `../AGENTS.md` and `../docs/boundary-map.md`
-before changing code.
+together with the repository-level `../AGENTS.md`, `../docs/boundary-map.md`,
+and `../docs/dashboard-ui.md` (operator shell + list-screen patterns) before
+changing dashboard UI.
 
 ## Project baseline
 
@@ -57,13 +58,13 @@ Prefer growing toward this layout under `app/`:
 ```text
 app/
 ├── assets/           # Global CSS and static assets
-├── components/       # Reusable UI
+├── components/       # Reusable UI (dashboard/* for operator shell helpers)
 ├── composables/      # Reusable Vue composition logic
-├── layouts/          # Layout shells
+├── layouts/          # Layout shells (`dashboard.vue` for operators)
 ├── middleware/       # Nuxt route middleware (UX gates only)
 ├── pages/            # File-based routes
-│   ├── (public)/     # Landing, campaign browse, donate flows (optional group)
-│   └── (dashboard)/  # Operator/admin screens (optional group)
+│   ├── login.vue     # Guest SPA login
+│   └── dashboard/    # Operator screens (parent `dashboard.vue` owns auth + layout)
 ├── services/         # HTTP clients and API access (preferred)
 ├── stores/           # Pinia shared state
 ├── types/            # Shared API/domain TypeScript types
@@ -101,11 +102,36 @@ Pages coordinate route-level behavior. Components should be small, typed, and
 reusable. Prefer Nuxt UI primitives already in the project before inventing
 parallel design systems.
 
+### Operator dashboard UI (locked pattern)
+
+Follow `../docs/dashboard-ui.md`. Do not invent a second dashboard chrome.
+
+- Shell composer: `layouts/dashboard.vue` wires
+  `DashboardSidebar` / `DashboardTopbar` / `DashboardFooter` (collapsible
+  desktop sidebar, mobile slideover, topbar with title / date / notifications /
+  color mode / user / logout, full-width scrolling main).
+- Nav items and page titles live in `utils/dashboard.ts` — extend there when
+  adding routes.
+- Parent route `pages/dashboard.vue` owns `middleware: ['auth']` and
+  `layout: 'dashboard'`. Child pages under `pages/dashboard/` inherit that.
+- List/management screens (template: `pages/dashboard/users.vue`):
+  toolbar (copy + count, search, filter reset, Tambah) → `UTabs` filters →
+  `UCard` + `UTable` (skeleton / empty) → pagination → confirm/edit modals.
+- Reuse `DashboardEmpty`, `DashboardTableSkeleton`,
+  `DashboardFilterResetButton`.
+- Server-side search/filters/pagination via `services/*`. Soft-delete and
+  `is_active` (or equivalent status) stay separate when both exist.
+- Permission checks in UI are UX only; Laravel remains authority.
+- Dashboard/login stay SPA-oriented for Sanctum cookies (`ssr: false`,
+  client-side auth/guest middleware). Do not restore sessions via SSR
+  `useRequestFetch` to the API origin.
+
 ### Middleware
 
 Nuxt middleware may redirect unauthenticated users for UX. It must not
 reimplement backend authorization rules or invent ad hoc security checks that
-the API does not enforce.
+the API does not enforce. Auth/guest session restore for Sanctum must run in
+the browser (see `docs/dashboard-ui.md`).
 
 ### Types
 

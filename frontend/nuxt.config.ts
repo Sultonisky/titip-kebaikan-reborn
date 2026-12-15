@@ -35,7 +35,11 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/': { prerender: true }
+    '/': { prerender: true },
+    // Sanctum cookies are on the API origin; dashboard auth restore is client-only.
+    '/dashboard': { ssr: false },
+    '/dashboard/**': { ssr: false },
+    '/login': { ssr: false }
   },
 
   compatibilityDate: '2026-06-30',
