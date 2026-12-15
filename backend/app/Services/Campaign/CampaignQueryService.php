@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Services\Campaign;
+
+use App\Enums\CampaignLedgerEntryType;
+use App\Models\Campaign;
+use App\Models\Category;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+
+class CampaignQueryService
+{
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return LengthAwarePaginator<Campaign>
+     */
+    public function paginate(array $filters): LengthAwarePaginator
+    {
+        $status = $filters['status'] ?? 'active';
+        $query = $this->withFinancialSummary(Campaign::query());
+
+        if ($status === 'trashed') {
+            $query->onlyTrashed();
+        } else {
+            $this->applyStatus($query, $status);
+        }
+
+        $query
+            ->when(isset($filters['category_id']), fn (Builder $builder) => $builder->where('category_id', $filters['category_id']))
+            ->when(isset($filters['search']) && $filters['search'] !== '', static function (Builder $builder) use ($filters): void {
+                $pattern = '%'.trim($filters['search']).'%';
+                $builder->where(static function (Builder $builder) use ($pattern): void {
+                    $builder->whereLike('name', $pattern)
+                        ->orWhereLike('slug', $pattern);
+                });
+            });
+
+        return $query
+            ->orderByDesc('created_at')
+            ->paginate($filters['per_page'] ?? 15);
+    }
+
+    public function find(Campaign $campaign): Campaign
+    {
+        return $this->withFinancialSummary(Campaign::query())
+            ->whereKey($campaign->getKey())
+            ->firstOrFail();
+    }
+
+    /**
+     * @return Collection<int, Category>
+     */
+    public function categories(): Collection
+    {
+        return Category::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+    }
+
+    private function withFinancialSummary(Builder $query): Builder
+    {
+        return $query
+            ->with(['category', 'financial'])
+            ->withSum([
+                'ledgerEntries as disbursed_amount' => static fn (Builder $ledger): Builder => $ledger
+                    ->where('entry_type', CampaignLedgerEntryType::DISBURSED->value),
+            ], 'amount')
+            ->withSum([
+                'ledgerEntries as operational_amount' => static fn (Builder $ledger): Builder => $ledger
+                    ->where('entry_type', CampaignLedgerEntryType::OPERATIONAL->value),
+            ], 'amount')
+            ->withSum([
+                'ledgerEntries as volunteer_amount' => static fn (Builder $ledger): Builder => $ledger
+                    ->where('entry_type', CampaignLedgerEntryType::VOLUNTEER->value),
+            ], 'amount');
+    }
+
+    private function applyStatus(Builder $query, string $status): void
+    {
+        match ($status) {
+            'active' => $query
+                ->where('is_active', true)
+                ->whereNull('completion_reason')
+                ->where(static fn (Builder $builder) => $builder
+                    ->whereNull('expires_at')
+                    ->orWhere('expires_at', '>=', today())),
+            'inactive' => $query
+                ->where('is_active', false)
+                ->whereNull('completion_reason'),
+            'completed' => $query->where(static function (Builder $builder): void {
+                $builder->whereNotNull('completion_reason')
+                    ->orWhere(static fn (Builder $expired) => $expired
+                        ->where('is_active', true)
+                        ->whereNotNull('expires_at')
+                        ->where('expires_at', '<', today()));
+            }),
+            default => null,
+        };
+    }
+}
