@@ -58,6 +58,16 @@ or session values in browser storage.
 | POST | `/users/{id}/restore` | `users.restore` | Restore trashed user |
 | GET | `/users/{user}/permissions` | `users.permissions.view` | Permission catalog/direct permissions |
 | PUT | `/users/{user}/permissions` | `users.permissions.update` | Replace direct user permissions |
+| GET | `/operator/campaign-categories` | `campaigns.view` | Active category choices for operator forms |
+| GET | `/operator/campaigns` | `campaigns.view` | Paginated operator list; search, category, and status filters |
+| POST | `/operator/campaigns` | `campaigns.create` | Create campaign and target financial record |
+| GET | `/operator/campaigns/{campaign}` | `campaigns.view` | Operator campaign detail |
+| PUT | `/operator/campaigns/{campaign}` | `campaigns.update` | Update campaign content and target amount |
+| PATCH | `/operator/campaigns/{campaign}/status` | `campaigns.update` | Activate/deactivate; completed campaigns use reactivate |
+| PATCH | `/operator/campaigns/{campaign}/featured` | `campaigns.feature` | Set the single active featured campaign |
+| DELETE | `/operator/campaigns/{campaign}` | `campaigns.delete` | Soft-delete campaign |
+| POST | `/operator/campaigns/{id}/restore` | `campaigns.restore` | Restore a soft-deleted campaign |
+| POST | `/operator/campaigns/{campaign}/reactivate` | `campaigns.reactivate` | Reactivate an expired campaign after its expiry is corrected |
 
 ### `GET /health`
 
@@ -93,21 +103,48 @@ Unauthenticated requests receive `401`. Inactive accounts cannot sign in
 (same 422 as invalid credentials) and authenticated inactive sessions receive
 `403` with message `Akun ini tidak aktif.`
 
+### Operator Campaigns
+
+All operator Campaign endpoints use Sanctum and the listed per-user permission.
+The `campaigns.view` permission also gates category choices. Campaign list
+filters are server-side:
+
+- `status`: `active` (default), `inactive`, `completed`, `trashed`, or `all`;
+- optional `search`, `category_id`, `page`, and `per_page` (maximum 100).
+
+Campaign slugs are generated on creation and stay stable when a campaign name
+changes. Only one active campaign can be featured at a time. Expiry is a
+Jakarta-local calendar date; campaigns remain active through that date and are
+completed by the scheduled `campaigns:complete-expired` command after it ends.
+Reactivation requires the expiry date to be cleared or moved into the future.
+Target-reached completion is deferred until the Donation context is available.
+
+Financial values are returned as decimal strings. `target_amount` is editable;
+manual `collected_amount`, `disbursed_amount`, `operational_amount`, and
+`volunteer_amount` inputs are rejected. Ledger totals are derived from ledger
+entries. `collected_amount` is currently `null` because successful donations
+are not implemented yet; no collected amount is fabricated. Campaign image
+upload is deferred with the Media storage decision.
+
+Public `GET /campaigns` and `GET /campaigns/{slug}` are not implemented in this
+operator-first slice. The `/operator` prefix keeps these future public paths
+available without mixing public reads with operator filters or trashed records.
+
 ## Planned surfaces (not implemented yet)
 
 Auth (`/auth/...`) and Users (`/users/...`) are **implemented** — see catalog above.
 Remaining prefixes are targets from the boundary map; freeze only after clients ship:
 
-| Area      | Target prefix              |
-| --------- | -------------------------- |
-| Campaigns | `/campaigns/...`           |
-| Donations | `/donations/...`           |
-| Donors    | `/donors/...`              |
-| Payments  | `/payments/...` + webhooks |
-| Content   | `/content/...`             |
-| Media     | `/media/...`               |
-| Dashboard | `/dashboard/...` (summary API; Nuxt shell already exists) |
-| Audit     | `/audit-logs/...`          |
+| Area | Target prefix | Status |
+| ---- | ------------- | ------ |
+| Campaign public reads | `/campaigns/...` | Planned; operator API is implemented at `/operator/campaigns/...` |
+| Donations | `/donations/...` | Not implemented |
+| Donors | `/donors/...` | Not implemented |
+| Payments | `/payments/...` + webhooks | Not implemented |
+| Content | `/content/...` | Not implemented |
+| Media | `/media/...` | Not implemented |
+| Dashboard | `/dashboard/...` (summary API; Nuxt shell already exists) | Not implemented |
+| Audit | `/audit-logs/...` | Not implemented |
 
 Payment integration uses Midtrans **Core API** (not Snap). Webhook routes must
 verify signatures and stay idempotent; Laravel decides donation status.

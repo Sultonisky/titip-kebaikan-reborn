@@ -100,6 +100,7 @@ Set-Location frontend
 npm run typecheck
 npm run lint
 npm run test
+npm run test:e2e
 npm run build
 ```
 
@@ -115,7 +116,7 @@ bash scripts/check-sensitive-paths.sh
 
 1. Sensitive-data checks (path blocklist + gitleaks)
 2. Backend: PHPUnit + Pint
-3. Frontend: lint, typecheck, Vitest, production build
+3. Frontend: lint, typecheck, Vitest, browser E2E, production build
 
 Deploy/Docker workflows are not part of this repo yet.
 
