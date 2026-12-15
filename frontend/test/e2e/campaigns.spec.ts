@@ -1,5 +1,10 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import type { CampaignCategory, CampaignRecord } from '../../app/types/campaigns'
+import type {
+  CampaignCategory,
+  CampaignLedgerEntry,
+  CampaignLedgerEntryType,
+  CampaignRecord
+} from '../../app/types/campaigns'
 import type { UserSession } from '../../app/types/auth'
 
 const superAdmin: UserSession = {
@@ -47,6 +52,27 @@ function campaignRecord(id: number, name: string, slug: string): CampaignRecord 
   }
 }
 
+function ledgerEntry(
+  id: number,
+  amount: string,
+  entryType: CampaignLedgerEntryType,
+  description: string,
+  reversalOfId: number | null = null
+): CampaignLedgerEntry {
+  return {
+    id,
+    campaign_id: 1,
+    entry_type: entryType,
+    amount,
+    description,
+    created_by: 1,
+    creator: { id: 1, name: 'Sample Super Admin' },
+    reversal_of_id: reversalOfId,
+    is_reversed: false,
+    created_at: '2026-12-15T00:00:00.000000Z'
+  }
+}
+
 function paginated(campaigns: CampaignRecord[]) {
   return {
     data: campaigns,
@@ -65,6 +91,13 @@ async function fulfillJson(route: Route, body: unknown, status = 200): Promise<v
     contentType: 'application/json',
     body: JSON.stringify(body)
   })
+}
+
+async function dismissNuxtDevTools(page: Page): Promise<void> {
+  const dismissButton = page.getByRole('button', { name: 'Hide in this session' })
+  if (await dismissButton.isVisible()) {
+    await dismissButton.click({ force: true, timeout: 1000 })
+  }
 }
 
 async function installCampaignMocks(page: Page): Promise<{ campaigns: CampaignRecord[] }> {
@@ -107,6 +140,7 @@ async function installCampaignMocks(page: Page): Promise<{ campaigns: CampaignRe
 test('super admin can access campaign management without catalog permissions', async ({ page }) => {
   await installCampaignMocks(page)
   await page.goto('/dashboard/campaigns')
+  await dismissNuxtDevTools(page)
 
   await expect(page.getByRole('button', { name: 'Tambah' }).first()).toBeVisible()
   await expect(page.getByText('Sample Kampanye Awal', { exact: true })).toBeVisible()
@@ -115,6 +149,7 @@ test('super admin can access campaign management without catalog permissions', a
 test('operator can create a campaign from the dashboard', async ({ page }) => {
   const state = await installCampaignMocks(page)
   await page.goto('/dashboard/campaigns')
+  await dismissNuxtDevTools(page)
   await page.getByRole('button', { name: 'Tambah' }).first().click()
 
   await page.getByLabel('Nama kampanye').fill('Sample Kampanye Baru')
@@ -124,6 +159,86 @@ test('operator can create a campaign from the dashboard', async ({ page }) => {
 
   await expect.poll(() => state.campaigns.length).toBe(2)
   await expect(page.getByText('Sample Kampanye Baru', { exact: true })).toBeVisible()
+})
+
+test('operator can add and reverse a campaign ledger entry from details', async ({ page }) => {
+  const entries: CampaignLedgerEntry[] = []
+
+  await page.route('**/api/v1/**', async (route) => {
+    const url = new URL(route.request().url())
+    const method = route.request().method()
+
+    if (url.pathname.endsWith('/auth/user')) {
+      await fulfillJson(route, { data: superAdmin })
+      return
+    }
+
+    if (url.pathname.endsWith('/operator/campaigns/1/ledger') && method === 'GET') {
+      await fulfillJson(route, {
+        data: entries,
+        meta: { current_page: 1, last_page: 1, per_page: 15, total: entries.length }
+      })
+      return
+    }
+
+    if (url.pathname.endsWith('/operator/campaigns/1/ledger') && method === 'POST') {
+      const input = route.request().postDataJSON() as {
+        entry_type: CampaignLedgerEntryType
+        amount: string
+        description: string
+      }
+      const entry = ledgerEntry(entries.length + 1, input.amount, input.entry_type, input.description)
+      entries.unshift(entry)
+      await fulfillJson(route, { data: entry }, 201)
+      return
+    }
+
+    if (/\/operator\/campaigns\/1\/ledger\/\d+\/reverse$/.test(url.pathname) && method === 'POST') {
+      const entryId = Number(url.pathname.match(/ledger\/(\d+)\/reverse$/)?.[1])
+      const original = entries.find(entry => entry.id === entryId)
+      if (!original) {
+        await fulfillJson(route, { message: 'Not found' }, 404)
+        return
+      }
+      original.is_reversed = true
+      const input = route.request().postDataJSON() as { description: string }
+      const reversal = ledgerEntry(
+        entries.length + 1,
+        `-${original.amount}`,
+        original.entry_type,
+        input.description,
+        original.id
+      )
+      entries.unshift(reversal)
+      await fulfillJson(route, { data: reversal }, 201)
+      return
+    }
+
+    if (url.pathname.endsWith('/operator/campaigns/1')) {
+      await fulfillJson(route, { data: campaignRecord(1, 'Sample Detail Kampanye', 'sample-detail-kampanye') })
+      return
+    }
+
+    await fulfillJson(route, { ok: true })
+  })
+
+  await page.goto('/dashboard/campaigns/1')
+  await dismissNuxtDevTools(page)
+  await expect(page.getByRole('heading', { name: 'Sample Detail Kampanye' })).toBeVisible()
+  await page.getByRole('button', { name: 'Catat keuangan' }).click()
+  await page.getByLabel('Nominal (Rupiah)').fill('250000')
+  await page.getByLabel('Keterangan').fill('Sample penyaluran dana')
+  await page.getByRole('button', { name: 'Simpan catatan' }).click()
+
+  await expect.poll(() => entries.length).toBe(1)
+  await expect(page.getByText('Sample penyaluran dana', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Balik entri 1' }).click()
+  await page.getByLabel('Alasan pembalikan').fill('Sample koreksi entri')
+  await page.getByRole('button', { name: 'Tambahkan pembalikan' }).click()
+
+  await expect.poll(() => entries.length).toBe(2)
+  await expect(page.getByText('Sample koreksi entri', { exact: true })).toBeVisible()
+  await expect(page.getByText('Pembalikan dari entri #1', { exact: true })).toBeVisible()
 })
 
 test('a late response cannot replace results for the latest search', async ({ page }) => {
@@ -168,6 +283,7 @@ test('a late response cannot replace results for the latest search', async ({ pa
   })
 
   await page.goto('/dashboard/campaigns')
+  await dismissNuxtDevTools(page)
   const searchInput = page.getByRole('textbox', { name: 'Cari kampanye' })
   await searchInput.fill('old')
   await oldRequestStarted
