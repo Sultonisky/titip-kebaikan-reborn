@@ -4,6 +4,7 @@ import { useDebounceFn } from '@vueuse/core'
 import type { UserRole } from '~/types/auth'
 import type { CreateUserInput, UpdateUserInput, UserAccountStatus, UserRecord } from '~/types/users'
 import { createUser, deleteUser, fetchUsers, restoreUser, updateUser, updateUserStatus } from '~/services/users'
+import { hasUiPermission } from '~/utils/permissions'
 
 // Auth + dashboard layout come from pages/dashboard.vue
 
@@ -38,11 +39,11 @@ const pendingDelete = ref<UserRecord | null>(null)
 const pendingStatus = ref<UserRecord | null>(null)
 const formError = ref('')
 
-const canViewUsers = computed(() => auth.user?.permissions.includes('users.view') ?? false)
-const canCreateUsers = computed(() => auth.user?.permissions.includes('users.create') ?? false)
-const canUpdateUsers = computed(() => auth.user?.permissions.includes('users.update') ?? false)
-const canDeleteUsers = computed(() => auth.user?.permissions.includes('users.delete') ?? false)
-const canRestoreUsers = computed(() => auth.user?.permissions.includes('users.restore') ?? false)
+const canViewUsers = computed(() => hasUiPermission(auth.user, 'users.view'))
+const canCreateUsers = computed(() => hasUiPermission(auth.user, 'users.create'))
+const canUpdateUsers = computed(() => hasUiPermission(auth.user, 'users.update'))
+const canDeleteUsers = computed(() => hasUiPermission(auth.user, 'users.delete'))
+const canRestoreUsers = computed(() => hasUiPermission(auth.user, 'users.restore'))
 
 const showTrashed = computed(() => activeStatus.value === 'trashed')
 const showInactive = computed(() => activeStatus.value === 'inactive')
