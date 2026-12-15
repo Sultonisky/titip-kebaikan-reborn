@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasUiPermission } from '../../app/utils/permissions'
+import { groupPermissionCatalog, hasUiPermission } from '../../app/utils/permissions'
 import type { UserSession } from '../../app/types/auth'
 
 const superAdmin: UserSession = {
@@ -33,5 +33,33 @@ describe('hasUiPermission', () => {
 
   it('denies access when there is no user session', () => {
     expect(hasUiPermission(null, 'campaigns.view')).toBe(false)
+  })
+})
+
+describe('groupPermissionCatalog', () => {
+  it('groups nested permission namespaces and keeps every catalog entry', () => {
+    const groups = groupPermissionCatalog([
+      'users.permissions.view',
+      'campaigns.ledger.create',
+      'users.permissions.update',
+      'campaigns.ledger.view'
+    ])
+
+    expect(groups.map(group => group.key)).toEqual(['campaigns.ledger', 'users.permissions'])
+    expect(groups.flatMap(group => group.permissions.map(permission => permission.name))).toEqual([
+      'campaigns.ledger.create',
+      'campaigns.ledger.view',
+      'users.permissions.update',
+      'users.permissions.view'
+    ])
+    expect(groups[0]?.label).toBe('Keuangan Kampanye')
+    expect(groups[1]?.permissions[0]?.label).toBe('Atur hak akses pengguna')
+  })
+
+  it('keeps new catalog namespaces visible with a readable fallback label', () => {
+    const groups = groupPermissionCatalog(['reports.export'])
+
+    expect(groups[0]?.label).toBe('Reports')
+    expect(groups[0]?.permissions[0]?.label).toBe('Ekspor')
   })
 })
