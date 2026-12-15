@@ -25,6 +25,8 @@ class UserSessionResource extends JsonResource
             'email' => $user->email,
             'roles' => $user->getRoleNames()->values(),
             'permissions' => $user->permissionNames(),
+            'status' => $user->is_active ? 'active' : 'inactive',
+            'is_active' => $user->is_active,
         ];
     }
 }
