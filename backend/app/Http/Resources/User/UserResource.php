@@ -21,6 +21,8 @@ class UserResource extends JsonResource
             'email' => $user->email,
             'role' => $user->roleName(),
             'roles' => $user->getRoleNames()->values(),
+            'status' => $user->is_active ? 'active' : 'inactive',
+            'is_active' => $user->is_active,
             'direct_permissions' => $user->getDirectPermissions()->pluck('name')->values(),
             'permissions' => $user->permissionNames(),
             'created_at' => $user->created_at,
