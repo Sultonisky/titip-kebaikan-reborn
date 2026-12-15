@@ -1,11 +1,8 @@
 <script setup lang="ts">
-definePageMeta({
-  middleware: ['auth'],
-  layout: 'dashboard'
-})
+// Auth + dashboard layout come from pages/dashboard.vue
 
 useSeoMeta({
-  title: 'Dashboard | Titip Kebaikan',
+  title: 'Ringkasan | Titip Kebaikan',
   description: 'Ringkasan ruang kerja Titip Kebaikan.'
 })
 
@@ -17,49 +14,41 @@ useHead({
 
 const auth = useAuthStore()
 
-const summaryCards = [{
-  title: 'Kampanye aktif',
-  icon: 'i-lucide-heart',
-  note: 'Data kampanye akan tampil di sini.'
-}, {
-  title: 'Donasi terkumpul',
-  icon: 'i-lucide-wallet',
-  note: 'Ringkasan donasi akan tampil di sini.'
-}, {
-  title: 'Donatur',
-  icon: 'i-lucide-users',
-  note: 'Ringkasan donatur akan tampil di sini.'
-}]
+const summaryCards = [
+  {
+    title: 'Kampanye aktif',
+    icon: 'i-lucide-heart',
+    note: 'Data kampanye akan tampil di sini.'
+  },
+  {
+    title: 'Donasi terkumpul',
+    icon: 'i-lucide-wallet',
+    note: 'Ringkasan donasi akan tampil di sini.'
+  },
+  {
+    title: 'Donatur',
+    icon: 'i-lucide-users',
+    note: 'Ringkasan donatur akan tampil di sini.'
+  }
+] as const
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <section class="relative isolate overflow-hidden rounded-2xl bg-primary-700 px-6 py-7 text-white shadow-sm sm:px-8 sm:py-9">
-      <div
-        class="absolute -end-12 -top-20 -z-10 size-64 rounded-full bg-primary-500/30 blur-2xl"
-        aria-hidden="true"
-      />
-      <p class="text-sm font-medium text-primary-100">
-        Titip Kebaikan
-      </p>
-      <h1 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-        Selamat datang<span v-if="auth.user">, {{ auth.user.name }}</span>!
+  <div class="space-y-6">
+    <section class="space-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight text-highlighted">
+        Selamat datang<span v-if="auth.user">, {{ auth.user.name }}</span>
       </h1>
-      <p class="mt-3 max-w-2xl text-sm leading-6 text-primary-50 sm:text-base">
-        Ruang kerja untuk mengelola kegiatan kebaikan. Ringkasan akan muncul setelah data tersedia.
+      <p class="text-muted">
+        Ringkasan ruang kerja Titip Kebaikan. Metrik akan terisi setelah API dashboard tersedia.
       </p>
     </section>
 
-    <section class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-semibold text-highlighted">
-            Ringkasan
-          </h2>
-          <p class="mt-1 text-sm text-muted">
-            Data akan terhubung saat API dashboard tersedia.
-          </p>
-        </div>
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-semibold text-highlighted">
+          Ringkasan
+        </h2>
         <UBadge
           label="Menunggu API"
           color="neutral"
@@ -71,30 +60,22 @@ const summaryCards = [{
         <UCard
           v-for="card in summaryCards"
           :key="card.title"
-          :ui="{ root: 'bg-default shadow-sm ring-1 ring-default', header: 'pb-0' }"
+          :ui="{ root: 'bg-default shadow-sm ring-1 ring-default', body: 'space-y-3' }"
         >
-          <template #header>
-            <div class="flex items-center justify-between gap-3">
-              <span class="text-sm font-medium text-muted">{{ card.title }}</span>
-              <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-primary-700 dark:bg-primary-950 dark:text-primary-300">
-                <UIcon
-                  :name="card.icon"
-                  class="size-5"
-                  aria-hidden="true"
-                />
-              </span>
-            </div>
-          </template>
-
           <div class="flex items-center justify-between gap-3">
-            <span class="text-3xl font-semibold tracking-tight text-highlighted">—</span>
-            <UBadge
-              label="Belum tersedia"
-              color="neutral"
-              variant="subtle"
-            />
+            <span class="font-medium text-muted">{{ card.title }}</span>
+            <span class="grid size-9 place-items-center rounded-lg bg-elevated text-muted">
+              <UIcon
+                :name="card.icon"
+                class="size-4"
+                aria-hidden="true"
+              />
+            </span>
           </div>
-          <p class="mt-3 text-sm text-dimmed">
+          <p class="text-3xl font-semibold tracking-tight text-highlighted">
+            —
+          </p>
+          <p class="text-muted">
             {{ card.note }}
           </p>
         </UCard>
@@ -107,27 +88,17 @@ const summaryCards = [{
           <h2 class="font-semibold text-highlighted">
             Aktivitas terbaru
           </h2>
-          <p class="mt-1 text-sm text-muted">
+          <p class="mt-1 text-muted">
             Perubahan penting akan ditampilkan di bagian ini.
           </p>
         </div>
       </template>
 
-      <div class="flex flex-col items-center gap-3 py-8 text-center">
-        <span class="grid size-12 place-items-center rounded-full bg-primary-50 text-primary-700 dark:bg-primary-950 dark:text-primary-300">
-          <UIcon
-            name="i-lucide-activity"
-            class="size-5"
-            aria-hidden="true"
-          />
-        </span>
-        <p class="font-medium text-highlighted">
-          Belum ada data aktivitas
-        </p>
-        <p class="max-w-md text-sm leading-6 text-muted">
-          Bagian ini akan menampilkan aktivitas setelah API dashboard tersedia.
-        </p>
-      </div>
+      <DashboardEmpty
+        icon="i-lucide-activity"
+        title="Belum ada aktivitas"
+        description="Bagian ini akan menampilkan aktivitas setelah API dashboard tersedia."
+      />
     </UCard>
   </div>
 </template>
