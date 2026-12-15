@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\CampaignLedgerEntryType;
+use Database\Factories\CampaignLedgerEntryFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+
+#[Fillable(['campaign_id', 'created_by', 'entry_type', 'amount', 'description'])]
+class CampaignLedgerEntry extends Model
+{
+    /** @use HasFactory<CampaignLedgerEntryFactory> */
+    use HasFactory, LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['campaign_id', 'created_by', 'entry_type', 'amount', 'description'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
+
+    public function campaign(): BelongsTo
+    {
+        return $this->belongsTo(Campaign::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'entry_type' => CampaignLedgerEntryType::class,
+            'amount' => 'decimal:2',
+        ];
+    }
+}
