@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\User\CreateUser;
 use App\Actions\User\UpdateUser;
+use App\Actions\User\UpdateUserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\IndexUsersRequest;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserPermissionsRequest;
 use App\Http\Requests\User\UpdateUserRequest;
+use App\Http\Requests\User\UpdateUserStatusRequest;
 use App\Http\Resources\User\UserResource;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,10 +25,15 @@ class UserController extends Controller
         Gate::authorize('users.view');
         $filters = $request->validated();
         $search = trim((string) ($filters['search'] ?? ''));
+        $trashed = $request->boolean('trashed');
 
         $users = User::query()
             ->with(['roles', 'permissions'])
-            ->when($request->boolean('trashed'), fn ($query) => $query->onlyTrashed())
+            ->when($trashed, fn ($query) => $query->onlyTrashed())
+            ->when(
+                ! $trashed && array_key_exists('is_active', $filters),
+                fn ($query) => $query->where('is_active', $request->boolean('is_active')),
+            )
             ->when($search !== '', static function (Builder $query) use ($search): void {
                 $pattern = '%'.$search.'%';
 
@@ -62,6 +69,18 @@ class UserController extends Controller
         Gate::authorize('users.update');
 
         return new UserResource($action->execute($user, $request->validated())->load(['roles', 'permissions']));
+    }
+
+    public function updateStatus(
+        UpdateUserStatusRequest $request,
+        User $user,
+        UpdateUserStatus $action,
+    ): UserResource {
+        Gate::authorize('users.update');
+
+        return new UserResource(
+            $action->execute($request->user(), $user, $request->boolean('is_active')),
+        );
     }
 
     public function destroy(User $user): JsonResponse
