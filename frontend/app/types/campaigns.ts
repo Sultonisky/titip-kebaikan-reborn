@@ -22,6 +22,7 @@ export interface CampaignRecord {
   name: string
   address: string | null
   description: string
+  image_url?: string | null
   goal: string | null
   requirements: string[]
   category: CampaignCategory
