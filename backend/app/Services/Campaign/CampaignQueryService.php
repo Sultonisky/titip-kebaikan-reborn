@@ -18,10 +18,15 @@ class CampaignQueryService
      * @param  array<string, mixed>  $filters
      * @return LengthAwarePaginator<Campaign>
      */
-    public function paginate(array $filters): LengthAwarePaginator
+    public function paginate(array $filters, bool $includeKotakAmal = false): LengthAwarePaginator
     {
         $status = $filters['status'] ?? 'active';
         $query = $this->withFinancialSummary(Campaign::query());
+
+        if (! $includeKotakAmal) {
+            $query->whereHas('category', static fn (Builder $category): Builder => $category
+                ->where('slug', '!=', 'kotak_amal'));
+        }
 
         if ($status === 'trashed') {
             $query->onlyTrashed();
@@ -31,11 +36,15 @@ class CampaignQueryService
 
         $query
             ->when(isset($filters['category_id']), fn (Builder $builder) => $builder->where('category_id', $filters['category_id']))
-            ->when(isset($filters['search']) && $filters['search'] !== '', static function (Builder $builder) use ($filters): void {
+            ->when(isset($filters['search']) && $filters['search'] !== '', static function (Builder $builder) use ($filters, $includeKotakAmal): void {
                 $pattern = '%'.trim($filters['search']).'%';
-                $builder->where(static function (Builder $builder) use ($pattern): void {
+                $builder->where(static function (Builder $builder) use ($pattern, $includeKotakAmal): void {
                     $builder->whereLike('name', $pattern)
                         ->orWhereLike('slug', $pattern);
+
+                    if ($includeKotakAmal) {
+                        $builder->orWhereLike('address', $pattern);
+                    }
                 });
             });
 
@@ -86,6 +95,7 @@ class CampaignQueryService
     {
         return Category::query()
             ->where('is_active', true)
+            ->where('slug', '!=', 'kotak_amal')
             ->orderBy('name')
             ->get();
     }
