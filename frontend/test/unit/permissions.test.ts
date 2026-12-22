@@ -37,6 +37,54 @@ describe('hasUiPermission', () => {
 })
 
 describe('groupPermissionCatalog', () => {
+  it('shows Kotak Amal permissions under a separate localized group', () => {
+    const groups = groupPermissionCatalog([
+      'kotak_amal.view',
+      'kotak_amal.create',
+      'kotak_amal.update',
+      'kotak_amal.delete',
+      'kotak_amal.restore'
+    ])
+
+    expect(groups).toHaveLength(1)
+    expect(groups[0]).toMatchObject({
+      key: 'kotak_amal',
+      label: 'Kotak Amal',
+      icon: 'i-lucide-store'
+    })
+    expect(groups[0]?.permissions.map(permission => permission.label)).toEqual([
+      'Tambah mitra Kotak Amal',
+      'Pindahkan mitra Kotak Amal ke tempat sampah',
+      'Pulihkan mitra Kotak Amal',
+      'Ubah mitra Kotak Amal',
+      'Lihat mitra Kotak Amal'
+    ])
+  })
+
+  it('shows gallery permissions under the localized Gallery group', () => {
+    const groups = groupPermissionCatalog([
+      'galleries.view',
+      'galleries.create',
+      'galleries.update',
+      'galleries.delete',
+      'galleries.restore'
+    ])
+
+    expect(groups).toHaveLength(1)
+    expect(groups[0]).toMatchObject({
+      key: 'galleries',
+      label: 'Galeri',
+      icon: 'i-lucide-images'
+    })
+    expect(groups[0]?.permissions.map(permission => permission.label)).toEqual([
+      'Tambah galeri',
+      'Hapus galeri',
+      'Pulihkan galeri',
+      'Ubah galeri',
+      'Lihat galeri'
+    ])
+  })
+
   it('groups nested permission namespaces and keeps every catalog entry', () => {
     const groups = groupPermissionCatalog([
       'users.permissions.view',
