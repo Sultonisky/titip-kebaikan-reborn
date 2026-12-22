@@ -19,6 +19,7 @@ class CampaignFinancial extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
+            ->useLogName('campaign_financials')
             ->logOnly(['campaign_id', 'target_amount'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();

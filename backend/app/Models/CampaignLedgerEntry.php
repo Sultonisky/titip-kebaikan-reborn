@@ -21,6 +21,7 @@ class CampaignLedgerEntry extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
+            ->useLogName('campaign_ledger')
             ->logOnly(['campaign_id', 'created_by', 'entry_type', 'amount', 'description', 'reversal_of_id'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();

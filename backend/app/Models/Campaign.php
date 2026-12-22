@@ -20,6 +20,7 @@ use Spatie\Activitylog\Support\LogOptions;
     'name',
     'address',
     'description',
+    'image_path',
     'goal',
     'requirements',
     'is_active',
@@ -36,6 +37,7 @@ class Campaign extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
+            ->useLogName('campaigns')
             ->logOnly([
                 'category_id',
                 'name',
