@@ -29,6 +29,12 @@ export const dashboardNavItems: DashboardNavItem[] = [
     to: '/dashboard/campaigns'
   },
   {
+    label: 'Kotak Amal',
+    icon: 'i-lucide-store',
+    to: '/dashboard/kotak-amal',
+    permission: 'kotak_amal.view'
+  },
+  {
     label: 'Donasi',
     icon: 'i-lucide-hand-coins',
     to: '/dashboard/donations'
@@ -37,11 +43,35 @@ export const dashboardNavItems: DashboardNavItem[] = [
     label: 'Donatur',
     icon: 'i-lucide-users-round',
     to: '/dashboard/donors'
+  },
+  {
+    label: 'Galeri',
+    icon: 'i-lucide-images',
+    to: '/dashboard/galleries',
+    permission: 'galleries.view'
+  },
+  {
+    label: 'Audit Logs',
+    icon: 'i-lucide-scroll-text',
+    to: '/dashboard/audit-logs',
+    permission: 'audit_logs.view'
   }
 ]
 
 /** Topbar page title from the current path. Extend with new dashboard routes. */
 export function dashboardPageTitle(path: string): string {
+  if (path.startsWith('/dashboard/audit-logs')) {
+    return 'Audit Logs'
+  }
+
+  if (path.startsWith('/dashboard/galleries')) {
+    return 'Galeri'
+  }
+
+  if (path.startsWith('/dashboard/kotak-amal')) {
+    return 'Kotak Amal'
+  }
+
   if (path.startsWith('/dashboard/permissions')) {
     return 'Manajemen Hak Akses'
   }

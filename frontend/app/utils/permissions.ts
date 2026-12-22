@@ -17,8 +17,10 @@ const groupDetails: Record<string, { label: string, icon: string }> = {
   'users.permissions': { label: 'Hak Akses', icon: 'i-lucide-key-round' },
   'campaigns': { label: 'Kampanye', icon: 'i-lucide-heart-handshake' },
   'campaigns.ledger': { label: 'Keuangan Kampanye', icon: 'i-lucide-wallet' },
+  'kotak_amal': { label: 'Kotak Amal', icon: 'i-lucide-store' },
   'donations': { label: 'Donasi', icon: 'i-lucide-hand-coins' },
-  'donors': { label: 'Donatur', icon: 'i-lucide-users-round' }
+  'donors': { label: 'Donatur', icon: 'i-lucide-users-round' },
+  'galleries': { label: 'Galeri', icon: 'i-lucide-images' }
 }
 
 const permissionLabels: Record<string, string> = {
@@ -38,10 +40,20 @@ const permissionLabels: Record<string, string> = {
   'campaigns.feature': 'Atur kampanye unggulan',
   'campaigns.ledger.view': 'Lihat catatan keuangan kampanye',
   'campaigns.ledger.create': 'Catat atau koreksi keuangan kampanye',
+  'kotak_amal.view': 'Lihat mitra Kotak Amal',
+  'kotak_amal.create': 'Tambah mitra Kotak Amal',
+  'kotak_amal.update': 'Ubah mitra Kotak Amal',
+  'kotak_amal.delete': 'Pindahkan mitra Kotak Amal ke tempat sampah',
+  'kotak_amal.restore': 'Pulihkan mitra Kotak Amal',
   'donations.view': 'Lihat data donasi',
   'donations.export': 'Ekspor data donasi',
   'donors.view': 'Lihat data donatur',
-  'donors.export': 'Ekspor data donatur'
+  'donors.export': 'Ekspor data donatur',
+  'galleries.view': 'Lihat galeri',
+  'galleries.create': 'Tambah galeri',
+  'galleries.update': 'Ubah galeri',
+  'galleries.delete': 'Hapus galeri',
+  'galleries.restore': 'Pulihkan galeri'
 }
 
 export function hasUiPermission(user: UserSession | null, permission: string): boolean {
