@@ -5,6 +5,7 @@ namespace App\Http\Resources\Campaign;
 use App\Models\Campaign;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 /** @mixin Campaign */
 class CampaignResource extends JsonResource
@@ -21,6 +22,9 @@ class CampaignResource extends JsonResource
             'name' => $campaign->name,
             'address' => $campaign->address,
             'description' => $campaign->description,
+            'image_url' => $campaign->image_path !== null
+                ? Storage::disk(config('media.disk'))->url($campaign->image_path)
+                : null,
             'goal' => $campaign->goal,
             'requirements' => $campaign->requirements ?? [],
             'category' => new CategoryResource($this->whenLoaded('category')),
