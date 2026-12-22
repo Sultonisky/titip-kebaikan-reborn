@@ -95,8 +95,12 @@ async function fulfillJson(route: Route, body: unknown, status = 200): Promise<v
 
 async function dismissNuxtDevTools(page: Page): Promise<void> {
   const dismissButton = page.getByRole('button', { name: 'Hide in this session' })
-  if (await dismissButton.isVisible()) {
-    await dismissButton.click({ force: true, timeout: 1000 })
+  try {
+    await dismissButton.click({ force: true, timeout: 2000 })
+  } catch (error: unknown) {
+    if (!(error instanceof Error) || error.name !== 'TimeoutError') {
+      throw error
+    }
   }
 }
 
@@ -184,10 +188,10 @@ test('operator can add and reverse a campaign ledger entry from details', async 
     if (url.pathname.endsWith('/operator/campaigns/1/ledger') && method === 'POST') {
       const input = route.request().postDataJSON() as {
         entry_type: CampaignLedgerEntryType
-        amount: string
+        amount: string | number
         description: string
       }
-      const entry = ledgerEntry(entries.length + 1, input.amount, input.entry_type, input.description)
+      const entry = ledgerEntry(entries.length + 1, String(input.amount), input.entry_type, input.description)
       entries.unshift(entry)
       await fulfillJson(route, { data: entry }, 201)
       return
