@@ -150,7 +150,18 @@ class UserController extends Controller
     ): UserResource {
         Gate::authorize('users.permissions.update');
         abort_if($user->hasRole(UserRole::SUPER_ADMIN->value), 404);
-        $user->syncPermissions($request->validated('permissions'));
+
+        $permissions = $request->validated('permissions');
+        $user->syncPermissions($permissions);
+
+        activity('users')
+            ->causedBy($request->user())
+            ->performedOn($user)
+            ->withProperties([
+                'permissions' => $permissions,
+            ])
+            ->event('permissions.updated')
+            ->log('Hak akses pengguna diperbarui');
 
         return new UserResource($user->fresh()->load(['roles', 'permissions']));
     }
