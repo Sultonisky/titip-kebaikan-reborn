@@ -77,6 +77,33 @@ class CampaignTest extends TestCase
             ->assertJsonMissing(['slug' => 'lpya']);
     }
 
+    public function test_campaign_dashboard_and_endpoints_exclude_kotak_amal_subtype(): void
+    {
+        $regularCategory = Category::query()->where('slug', 'santunan')->firstOrFail();
+        $kotakAmalCategory = Category::query()->where('slug', 'kotak_amal')->firstOrFail();
+        $regularCampaign = Campaign::factory()->create(['category_id' => $regularCategory->id]);
+        $kotakAmalCampaign = Campaign::factory()->create(['category_id' => $kotakAmalCategory->id]);
+
+        Sanctum::actingAs($this->superAdmin());
+
+        $this->getJson('/api/v1/operator/campaign-categories')
+            ->assertOk()
+            ->assertJsonMissing(['slug' => 'kotak_amal']);
+
+        $this->getJson('/api/v1/operator/campaigns?status=all')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $regularCampaign->id);
+
+        $this->getJson('/api/v1/operator/campaigns/'.$kotakAmalCampaign->id)->assertNotFound();
+        $this->deleteJson('/api/v1/operator/campaigns/'.$kotakAmalCampaign->id)->assertNotFound();
+        $this->postJson('/api/v1/operator/campaigns', $this->campaignPayload([
+            'category_id' => $kotakAmalCategory->id,
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('category_id');
+    }
+
     public function test_super_admin_bypasses_campaign_permissions_even_when_the_catalog_is_missing_them(): void
     {
         Permission::query()->where('name', 'like', 'campaigns.%')->delete();

@@ -181,6 +181,67 @@ class UserTest extends TestCase
         $this->assertTrue($target->fresh()->hasDirectPermission('users.permissions.view'));
     }
 
+    public function test_permission_catalog_includes_gallery_permissions(): void
+    {
+        Sanctum::actingAs($this->createSuperAdmin());
+        $target = User::factory()->create();
+        $target->syncRoles([UserRole::USER->value]);
+
+        $permissions = $this->getJson('/api/v1/users/'.$target->id.'/permissions')
+            ->assertOk()
+            ->json('permissions');
+
+        foreach ([
+            'galleries.view',
+            'galleries.create',
+            'galleries.update',
+            'galleries.delete',
+            'galleries.restore',
+        ] as $permission) {
+            $this->assertContains($permission, $permissions);
+        }
+    }
+
+    public function test_permission_targets_exclude_super_admin_accounts(): void
+    {
+        $actor = $this->createSuperAdmin();
+        $admin = User::factory()->create(['name' => 'Sample Admin Target']);
+        $admin->syncRoles([UserRole::ADMIN->value]);
+        $user = User::factory()->create(['name' => 'Sample User Target']);
+        $user->syncRoles([UserRole::USER->value]);
+
+        Sanctum::actingAs($actor);
+
+        $this->getJson('/api/v1/users/permission-targets')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $admin->id)
+            ->assertJsonPath('data.0.role', UserRole::ADMIN->value)
+            ->assertJsonPath('data.1.id', $user->id)
+            ->assertJsonPath('data.1.role', UserRole::USER->value);
+    }
+
+    public function test_permission_targets_require_view_permission(): void
+    {
+        Sanctum::actingAs($this->createAdminWithPermission('users.view'));
+
+        $this->getJson('/api/v1/users/permission-targets')
+            ->assertForbidden();
+    }
+
+    public function test_super_admin_cannot_be_a_permission_assignment_target(): void
+    {
+        Sanctum::actingAs($this->createSuperAdmin());
+        $target = $this->createSuperAdmin();
+
+        $this->getJson('/api/v1/users/'.$target->id.'/permissions')
+            ->assertNotFound();
+
+        $this->putJson('/api/v1/users/'.$target->id.'/permissions', [
+            'permissions' => ['users.view'],
+        ])->assertNotFound();
+    }
+
     public function test_user_can_be_soft_deleted_and_restored_without_force_delete(): void
     {
         $actor = $this->createSuperAdmin();
