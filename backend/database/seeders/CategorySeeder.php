@@ -18,6 +18,7 @@ class CategorySeeder extends Seeder
             ['slug' => 'pembangunan', 'name' => 'Pembangunan'],
             ['slug' => 'bantuan', 'name' => 'Bantuan'],
             ['slug' => 'lainnya', 'name' => 'Lainnya'],
+            ['slug' => 'kotak_amal', 'name' => 'Kotak Amal'],
         ] as $category) {
             Category::query()->firstOrCreate(
                 ['slug' => $category['slug']],

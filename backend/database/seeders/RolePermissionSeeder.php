@@ -31,8 +31,19 @@ class RolePermissionSeeder extends Seeder
             'campaigns.feature',
             'campaigns.ledger.view',
             'campaigns.ledger.create',
+            'kotak_amal.view',
+            'kotak_amal.create',
+            'kotak_amal.update',
+            'kotak_amal.delete',
+            'kotak_amal.restore',
             'donations.view',
             'donors.view',
+            'galleries.view',
+            'galleries.create',
+            'galleries.update',
+            'galleries.delete',
+            'galleries.restore',
+            'audit_logs.view',
         ];
 
         foreach ($permissions as $permission) {
