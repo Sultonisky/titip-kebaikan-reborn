@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DashboardSummaryController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Resources\Auth\UserSessionResource;
 use Illuminate\Http\JsonResponse;
@@ -33,6 +35,9 @@ Route::middleware(['auth:sanctum', 'user.active'])->group(function (): void {
     Route::post('/auth/logout', [AuthController::class, 'logout'])
         ->name('api.v1.auth.logout');
 
+    Route::get('/dashboard/summary', DashboardSummaryController::class)
+        ->name('api.v1.dashboard.summary');
+
     Route::get('/users', [UserController::class, 'index'])
         ->name('api.v1.users.index');
     Route::post('/users', [UserController::class, 'store'])
@@ -53,4 +58,11 @@ Route::middleware(['auth:sanctum', 'user.active'])->group(function (): void {
         ->name('api.v1.users.permissions.show');
     Route::put('/users/{user}/permissions', [UserController::class, 'updatePermissions'])
         ->name('api.v1.users.permissions.update');
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])
+        ->name('api.v1.audit-logs.index');
+    Route::get('/audit-logs/events', [AuditLogController::class, 'events'])
+        ->name('api.v1.audit-logs.events');
+    Route::get('/audit-logs/log-names', [AuditLogController::class, 'logNames'])
+        ->name('api.v1.audit-logs.log-names');
 });
