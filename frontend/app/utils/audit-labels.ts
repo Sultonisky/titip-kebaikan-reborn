@@ -10,11 +10,11 @@ const LOG_NAME_LABELS: Record<string, string> = {
 const EVENT_LABELS: Record<string, string> = {
   'login.succeeded': 'Login berhasil',
   'login.failed': 'Login gagal',
-  logout: 'Logout',
-  created: 'Dibuat',
-  updated: 'Diperbarui',
-  deleted: 'Dihapus',
-  restored: 'Dipulihkan',
+  'logout': 'Logout',
+  'created': 'Dibuat',
+  'updated': 'Diperbarui',
+  'deleted': 'Dihapus',
+  'restored': 'Dipulihkan',
   'permissions.updated': 'Hak akses diperbarui'
 }
 
