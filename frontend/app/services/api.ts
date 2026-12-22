@@ -59,14 +59,15 @@ function xsrfToken(): string | undefined {
 export function apiFetch<T>(path: string, options: Parameters<typeof $fetch<T>>[1] = {}) {
   const method = String(options?.method || 'GET').toUpperCase()
   const csrfToken = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) ? xsrfToken() : undefined
+  const isFormData = typeof FormData !== 'undefined' && options?.body instanceof FormData
 
   return $fetch<T>(path, {
     baseURL: apiBaseUrl(),
     credentials: 'include',
     ...options,
     headers: {
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
       ...(options?.headers || {}),
       ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {})
     }
