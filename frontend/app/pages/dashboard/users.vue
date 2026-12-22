@@ -587,13 +587,13 @@ onMounted(() => {
           <template #number-cell="{ row }">
             {{ activeRole === 'all'
               ? tableRowNumber({
-                  index: row.index,
-                  page: currentPage,
-                  perPage,
-                  total: totalUsers,
-                  sortBy: sort.sort_by,
-                  sortDirection: sort.sort_direction
-                })
+                index: row.index,
+                page: currentPage,
+                perPage,
+                total: totalUsers,
+                sortBy: sort.sort_by,
+                sortDirection: sort.sort_direction
+              })
               : row.index + 1 }}
           </template>
 
