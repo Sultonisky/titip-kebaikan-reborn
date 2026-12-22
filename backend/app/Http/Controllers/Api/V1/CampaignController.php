@@ -61,6 +61,7 @@ class CampaignController extends Controller
 
     public function show(Campaign $campaign, CampaignQueryService $queryService): CampaignResource
     {
+        $this->abortIfKotakAmal($campaign);
         Gate::authorize('view', $campaign);
 
         return new CampaignResource($queryService->find($campaign));
@@ -71,6 +72,7 @@ class CampaignController extends Controller
         Campaign $campaign,
         CampaignQueryService $queryService,
     ): AnonymousResourceCollection {
+        $this->abortIfKotakAmal($campaign);
         Gate::authorize('viewLedger', $campaign);
 
         return CampaignLedgerEntryResource::collection(
@@ -83,6 +85,7 @@ class CampaignController extends Controller
         Campaign $campaign,
         CreateCampaignLedgerEntry $action,
     ): JsonResponse {
+        $this->abortIfKotakAmal($campaign);
         Gate::authorize('createLedgerEntry', $campaign);
 
         /** @var User $actor */
@@ -100,6 +103,7 @@ class CampaignController extends Controller
         CampaignLedgerEntry $entry,
         ReverseCampaignLedgerEntry $action,
     ): CampaignLedgerEntryResource {
+        $this->abortIfKotakAmal($campaign);
         Gate::authorize('createLedgerEntry', $campaign);
 
         /** @var User $actor */
@@ -116,6 +120,7 @@ class CampaignController extends Controller
         UpdateCampaign $action,
         CampaignQueryService $queryService,
     ): CampaignResource {
+        $this->abortIfKotakAmal($campaign);
         Gate::authorize('update', $campaign);
 
         return new CampaignResource($queryService->find($action->execute($campaign, $request->validated())));
@@ -127,6 +132,7 @@ class CampaignController extends Controller
         UpdateCampaignStatus $action,
         CampaignQueryService $queryService,
     ): CampaignResource {
+        $this->abortIfKotakAmal($campaign);
         Gate::authorize('update', $campaign);
 
         return new CampaignResource($queryService->find(
@@ -140,6 +146,7 @@ class CampaignController extends Controller
         SetCampaignFeatured $action,
         CampaignQueryService $queryService,
     ): CampaignResource {
+        $this->abortIfKotakAmal($campaign);
         Gate::authorize('feature', $campaign);
 
         return new CampaignResource($queryService->find(
@@ -149,6 +156,7 @@ class CampaignController extends Controller
 
     public function destroy(Campaign $campaign, DeleteCampaign $action): JsonResponse
     {
+        $this->abortIfKotakAmal($campaign);
         Gate::authorize('delete', $campaign);
         $action->execute($campaign);
 
@@ -158,6 +166,7 @@ class CampaignController extends Controller
     public function restore(int $id, RestoreCampaign $action, CampaignQueryService $queryService): CampaignResource
     {
         $campaign = Campaign::onlyTrashed()->findOrFail($id);
+        $this->abortIfKotakAmal($campaign);
         Gate::authorize('restore', $campaign);
 
         return new CampaignResource($queryService->find($action->execute($campaign)));
@@ -168,8 +177,14 @@ class CampaignController extends Controller
         ReactivateCampaign $action,
         CampaignQueryService $queryService,
     ): CampaignResource {
+        $this->abortIfKotakAmal($campaign);
         Gate::authorize('reactivate', $campaign);
 
         return new CampaignResource($queryService->find($action->execute($campaign)));
+    }
+
+    private function abortIfKotakAmal(Campaign $campaign): void
+    {
+        abort_if($campaign->category()->where('slug', 'kotak_amal')->exists(), 404);
     }
 }
