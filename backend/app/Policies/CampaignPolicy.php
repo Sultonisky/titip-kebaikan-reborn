@@ -14,7 +14,7 @@ class CampaignPolicy
 
     public function view(User $user, Campaign $campaign): bool
     {
-        return $user->can('campaigns.view');
+        return ! $this->isKotakAmal($campaign) && $user->can('campaigns.view');
     }
 
     public function create(User $user): bool
@@ -24,36 +24,41 @@ class CampaignPolicy
 
     public function update(User $user, Campaign $campaign): bool
     {
-        return $user->can('campaigns.update');
+        return ! $this->isKotakAmal($campaign) && $user->can('campaigns.update');
     }
 
     public function delete(User $user, Campaign $campaign): bool
     {
-        return $user->can('campaigns.delete');
+        return ! $this->isKotakAmal($campaign) && $user->can('campaigns.delete');
     }
 
     public function restore(User $user, Campaign $campaign): bool
     {
-        return $user->can('campaigns.restore');
+        return ! $this->isKotakAmal($campaign) && $user->can('campaigns.restore');
     }
 
     public function reactivate(User $user, Campaign $campaign): bool
     {
-        return $user->can('campaigns.reactivate');
+        return ! $this->isKotakAmal($campaign) && $user->can('campaigns.reactivate');
     }
 
     public function feature(User $user, Campaign $campaign): bool
     {
-        return $user->can('campaigns.feature');
+        return ! $this->isKotakAmal($campaign) && $user->can('campaigns.feature');
     }
 
     public function viewLedger(User $user, Campaign $campaign): bool
     {
-        return $user->can('campaigns.ledger.view');
+        return ! $this->isKotakAmal($campaign) && $user->can('campaigns.ledger.view');
     }
 
     public function createLedgerEntry(User $user, Campaign $campaign): bool
     {
-        return $user->can('campaigns.ledger.create');
+        return ! $this->isKotakAmal($campaign) && $user->can('campaigns.ledger.create');
+    }
+
+    private function isKotakAmal(Campaign $campaign): bool
+    {
+        return $campaign->category()->where('slug', 'kotak_amal')->exists();
     }
 }
