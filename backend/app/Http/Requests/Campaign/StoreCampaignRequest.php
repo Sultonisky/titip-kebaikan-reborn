@@ -22,7 +22,13 @@ class StoreCampaignRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('is_active', true)],
+            'category_id' => [
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->where(
+                    static fn ($query) => $query->where('is_active', true)->where('slug', '!=', 'kotak_amal'),
+                ),
+            ],
             'address' => ['sometimes', 'nullable', 'string', 'max:500'],
             'description' => ['required', 'string', 'max:10000'],
             'goal' => ['sometimes', 'nullable', 'string', 'max:5000'],
