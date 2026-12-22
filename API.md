@@ -7,6 +7,9 @@ Route modules live in `backend/routes/api/v1/`:
 | Module | File         | Notes                                      |
 | ------ | ------------ | ------------------------------------------ |
 | Shared | `shared.php` | Health + auth session (more routes follow) |
+| Campaigns | `campaigns.php` | Operator campaign and ledger APIs |
+| Galleries | `galleries.php` | Public reads + operator CRUD; local media disk is temporary |
+| Kotak Amal | `kotak-amal.php` | Dedicated operator CRUD for the Campaign subtype |
 
 See [docs/boundary-map.md](docs/boundary-map.md) and
 [docs/adr/0001-modular-monolith.md](docs/adr/0001-modular-monolith.md) for
@@ -50,6 +53,7 @@ or session values in browser storage.
 | POST | `/auth/logout` | `auth:sanctum` | End current session |
 | GET | `/auth/user` | `auth:sanctum` | Current Super Admin/Admin/User session |
 | GET | `/users` | `users.view` | Paginated users; optional search, `is_active`, and trashed filters |
+| GET | `/dashboard/summary` | `auth:sanctum` | Permission-filtered live campaign, donation, and donor metrics |
 | POST | `/users` | `users.create` | Create user and assign role/direct permissions |
 | GET | `/users/permission-targets` | `users.permissions.view` | User choices for permission assignment; excludes Super Admin accounts |
 | GET | `/users/{user}` | `users.view` | User detail |
@@ -72,6 +76,23 @@ or session values in browser storage.
 | DELETE | `/operator/campaigns/{campaign}` | `campaigns.delete` | Soft-delete campaign |
 | POST | `/operator/campaigns/{id}/restore` | `campaigns.restore` | Restore a soft-deleted campaign |
 | POST | `/operator/campaigns/{campaign}/reactivate` | `campaigns.reactivate` | Reactivate an expired campaign after its expiry is corrected |
+| GET | `/operator/kotak-amal` | `kotak_amal.view` | Paginated Kotak Amal partners; search, status, and sorting filters |
+| POST | `/operator/kotak-amal` | `kotak_amal.create` | Create a Kotak Amal partner with optional image |
+| GET | `/operator/kotak-amal/{id}` | `kotak_amal.view` | Kotak Amal partner detail |
+| PUT | `/operator/kotak-amal/{id}` | `kotak_amal.update` | Update partner details and optionally replace its image |
+| DELETE | `/operator/kotak-amal/{id}` | `kotak_amal.delete` | Soft-delete a Kotak Amal partner |
+| POST | `/operator/kotak-amal/{id}/restore` | `kotak_amal.restore` | Restore a soft-deleted Kotak Amal partner |
+| GET | `/operator/gallery-categories` | `galleries.view` | Active category choices for Gallery forms |
+| GET | `/operator/galleries` | `galleries.view` | Paginated list; optional search, status, and sorting |
+| POST | `/operator/galleries` | `galleries.create` | Create Gallery with required cover and optional photos |
+| GET | `/operator/galleries/{gallery}` | `galleries.view` | Gallery detail and photo items |
+| PUT | `/operator/galleries/{gallery}` | `galleries.update` | Update metadata, optionally replace cover or append photos |
+| DELETE | `/operator/galleries/{gallery}/items/{item}` | `galleries.update` | Remove one additional photo and its file; item is scoped to its Gallery |
+| DELETE | `/operator/galleries/{gallery}` | `galleries.delete` | Soft-delete Gallery; media remains available for restore |
+| POST | `/operator/galleries/{id}/restore` | `galleries.restore` | Restore a soft-deleted Gallery |
+| GET | `/galleries/categories` | Public | Active public Gallery categories; excludes Kotak Amal |
+| GET | `/galleries` | Public | Paginated public galleries; optional search/category/type filters |
+| GET | `/galleries/{slug}` | Public | Public Gallery detail and additional photo URLs |
 
 ### `GET /health`
 
@@ -107,6 +128,19 @@ Unauthenticated requests receive `401`. Inactive accounts cannot sign in
 (same 422 as invalid credentials) and authenticated inactive sessions receive
 `403` with message `Akun ini tidak aktif.`
 
+### `GET /dashboard/summary`
+
+Returns the current-year dashboard metrics. Each section is `null` unless the
+authenticated user has its matching permission: `campaigns.view`,
+`donations.view`, or `donors.view`. Super Admin bypasses these checks.
+
+- `campaigns`: active and total non-deleted campaign counts.
+- `donations`: completed amount, pending count and amount, plus twelve monthly
+  completed-donation totals for the current year. Only completed donations
+  contribute to collected totals.
+- `donors`: registered donor count and distinct donors with completed
+  donations. No donor identity fields are returned.
+
 ### Operator Campaigns
 
 All operator Campaign endpoints use Sanctum and the listed per-user permission.
@@ -127,8 +161,9 @@ Financial values are returned as decimal strings. `target_amount` is editable;
 manual `collected_amount`, `disbursed_amount`, `operational_amount`, and
 `volunteer_amount` inputs are rejected. Ledger totals are derived from ledger
 entries. `collected_amount` is currently `null` because successful donations
-are not implemented yet; no collected amount is fabricated. Campaign image
-upload is deferred with the Media storage decision.
+are not yet aggregated into campaign resources; no collected amount is
+fabricated. General Campaign image upload remains deferred with the Media
+storage decision; Kotak Amal image handling is documented below.
 
 Ledger entries support `disbursed`, `operational`, and `volunteer` types.
 Entries require a positive amount and description; they cannot be edited or
@@ -142,6 +177,52 @@ Public `GET /campaigns` and `GET /campaigns/{slug}` are not implemented in this
 operator-first slice. The `/operator` prefix keeps these future public paths
 available without mixing public reads with operator filters or trashed records.
 
+### Public Galleries
+
+Public Gallery reads are available without authentication. The category
+endpoint returns active categories except `kotak_amal`. The list endpoint
+returns galleries whose category is active, never returns soft-deleted
+galleries, and supports `search`, `category` (category slug), `type` (`photo`
+or `video`), `page`, `per_page` (default 12, maximum 48), `sort_by` (`title`,
+`date`, or `created_at`), and `sort_direction`. The default order is newest
+`created_at` first. `GET /galleries/{slug}` returns the same public metadata plus ordered
+additional photo URLs. Unknown, deleted, inactive-category, and Kotak Amal
+galleries return `404`.
+
+### Operator Galleries
+
+Gallery list filters support `status` (`active` by default, `all`, or
+`trashed`), optional `search`, `page`, `per_page` (maximum 100), `sort_by`
+(`number`, `title`, `date`, or `created_at`), and `sort_direction`.
+
+Gallery metadata and media paths are stored in the database; uploaded image
+files currently use the configurable `MEDIA_DISK` (default `public`, local
+`storage/app/public`). Run `php artisan storage:link` for local public URLs.
+The disk is a temporary deployment choice: before changing it, copy files to
+the new disk using the same relative paths, verify the assets, and only then
+change `MEDIA_DISK`. The upload API accepts JPEG/JPG, PNG, GIF, or WebP images
+up to 5 MB each, with up to 20 additional photos per request. A video gallery
+requires a video URL. Updating may replace the cover and append photos.
+`DELETE /operator/galleries/{gallery}/items/{item}` permanently removes one
+additional photo and its file; the item must belong to the specified Gallery.
+Soft-deleting a Gallery keeps its remaining media so it can be restored.
+
+### Operator Kotak Amal
+
+Kotak Amal partners are Campaign records in the `kotak_amal` category and are
+managed through a dedicated operator API and dashboard menu. The regular
+Campaign list, category selector, and record endpoints exclude this subtype.
+The list accepts `status` (`active` by default, `inactive`, `completed`,
+`trashed`, or `all`), optional `search`, `page`, `per_page` (maximum 100),
+`sort_by` (`number`, `name`, or `created_at`), and `sort_direction` (`asc` or
+`desc`). Create/update accept `name`, optional `address`, `description`,
+`is_active`, and an optional JPEG/JPG, PNG, GIF, or WebP `image` up to 5 MB.
+The campaign target amount is fixed at zero; finance fields are not editable
+here. Images use the temporary `MEDIA_DISK` storage setting and responses
+include `image_url`. The dashboard sends multipart updates using
+`POST` + `_method=PUT`. Soft-deleted records can be restored; force-delete and
+public Kotak Amal reads are not part of this dashboard-first slice.
+
 ## Planned surfaces (not implemented yet)
 
 Auth (`/auth/...`) and Users (`/users/...`) are **implemented** — see catalog above.
@@ -153,9 +234,9 @@ Remaining prefixes are targets from the boundary map; freeze only after clients 
 | Donations | `/donations/...` | Not implemented |
 | Donors | `/donors/...` | Not implemented |
 | Payments | `/payments/...` + webhooks | Not implemented |
-| Content | `/content/...` | Not implemented |
-| Media | `/media/...` | Not implemented |
-| Dashboard | `/dashboard/...` (summary API; Nuxt shell already exists) | Not implemented |
+| Content | `/content/...` | Gallery reads use `/galleries/...`; other public content is not implemented |
+| Media | `/media/...` | Gallery uploads use temporary configurable `MEDIA_DISK` |
+| Dashboard | `/dashboard/summary` | Summary metrics implemented; activity and notifications remain unconnected |
 | Audit | `/audit-logs/...` | Not implemented |
 
 Payment integration uses Midtrans **Core API** (not Snap). Webhook routes must
