@@ -68,9 +68,10 @@ New CRUD/list operator screens (campaigns, donations, donors, …) should mirror
 2. **Filter tabs** — one or more `UTabs` rows (`:content="false"`):
    - dimension tabs (e.g. role / category)
    - status tabs (e.g. Aktif / Nonaktif / Terhapus)
-3. **Date range** — only on transactional lists (e.g. Donasi), not master
-   directories (e.g. Donatur). Put `DashboardDateRangeFilter` with `compact` in
-   the toolbar **after the search bar**. Keep ISO strings for query/export.
+3. **Date range** — only on transactional / timeline lists (e.g. Donasi,
+   Audit Logs), not master directories (e.g. Donatur). Put
+   `DashboardDateRangeFilter` with `compact` in the toolbar **after the
+   search bar**. Keep ISO strings for query/export.
 4. **Table card** — `UCard` with zero body padding wrapping `UTable`.
 5. **Pagination row** — “Menampilkan X–Y dari Z” + `UPagination` when the
    active filter uses server totals (do not paginate a client-only subset as if
