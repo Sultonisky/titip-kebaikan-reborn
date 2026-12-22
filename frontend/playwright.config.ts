@@ -18,6 +18,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       NUXT_IGNORE_LOCK: '1',
+      NUXT_DISABLE_DEVTOOLS: 'true',
       NUXT_PUBLIC_API_BASE_URL: 'http://127.0.0.1:4317/api/v1'
     }
   }

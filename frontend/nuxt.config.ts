@@ -9,7 +9,7 @@ export default defineNuxtConfig({
   ],
 
   devtools: {
-    enabled: true
+    enabled: process.env.NUXT_DISABLE_DEVTOOLS !== 'true'
   },
 
   css: ['~/assets/css/main.css'],

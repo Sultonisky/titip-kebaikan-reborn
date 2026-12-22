@@ -95,12 +95,8 @@ async function fulfillJson(route: Route, body: unknown, status = 200): Promise<v
 
 async function dismissNuxtDevTools(page: Page): Promise<void> {
   const dismissButton = page.getByRole('button', { name: 'Hide in this session' })
-  try {
-    await dismissButton.click({ force: true, timeout: 2000 })
-  } catch (error: unknown) {
-    if (!(error instanceof Error) || error.name !== 'TimeoutError') {
-      throw error
-    }
+  if (await dismissButton.isVisible()) {
+    await dismissButton.click({ force: true, timeout: 1000 })
   }
 }
 
