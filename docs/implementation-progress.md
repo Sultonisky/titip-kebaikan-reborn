@@ -21,7 +21,7 @@ karena source code atau migration sudah dibuat.
   berpermission dan dicatat sebagai ledger terpisah.
 - Financial totals dihitung dinamis dari donation/ledger yang sah.
 - Force-delete tidak tersedia; data sensitif dan riwayat dipertahankan.
-- Kotak Amal masuk sebagai Campaign subtype pada fase lanjut.
+- Kotak Amal adalah subtype Campaign; dashboard operator didahulukan dan public flow tetap ditunda.
 - LPYA masuk fase lanjut dengan permissions dan private PII storage.
 - Qurban out untuk saat ini.
 
@@ -35,9 +35,9 @@ karena source code atau migration sudah dibuat.
 | 3 — Donor/Donation/Payment | Sedang berjalan | Donor + Donation model/API/UI operator + export Excel + date filter (Donasi); Payment/Midtrans menyusul |
 | 4 — Public donate UX | Belum dimulai | |
 | 5 — Operator campaign/donation UX | Sedang berjalan | Campaign, ledger, donation, donor, export, date range, column sort selesai |
-| 6 — Dashboard | UI awal tersedia | Layout responsif; list Users/Kampanye/Donasi/Donatur dengan sort + No.; ringkasan/notifikasi masih placeholder |
-| 7 — Content/Media | Belum dimulai | |
-| 8 — Kotak Amal/LPYA | Belum dimulai | Kotak Amal later; LPYA later PII-sensitive |
+| 6 — Dashboard | Sedang berjalan | Ringkasan API dan metrik live tersedia; notifikasi/riwayat aktivitas masih placeholder |
+| 7 — Content/Media | Implementasi awal | Operator + public Gallery API/pages dan multi-image CRUD tersedia; storage masih sementara; sponsorship belum ada |
+| 8 — Kotak Amal/LPYA | Sedang berjalan | Operator Kotak Amal tersedia sebagai subtype Campaign; media via `MEDIA_DISK` masih sementara; public flow dan LPYA menyusul |
 
 ## Pembaruan terbaru (Identity + auth UX)
 
@@ -105,7 +105,7 @@ karena source code atau migration sudah dibuat.
 - [x] Laravel 13 / PHP 8.4 project scaffold.
 - [x] Sanctum installed/configured.
 - [x] Spatie Permission installed and permission tables migrated.
-- [x] Spatie Activitylog installed and activity table available.
+- [x] Spatie Activitylog installed and activity table available; operator Audit Logs UI/API reads it (mutations + auth only).
 - [x] Laravel Maatwebsite Excel dependencies available.
 - [x] Midtrans PHP SDK dependency available.
 - [x] `MidtransConfigurator` service for Core API configuration.
@@ -222,7 +222,7 @@ karena source code atau migration sudah dibuat.
 - [x] Account identity and logout moved to the dashboard topbar.
 - [x] Notification popover with an explicit not-yet-connected empty state.
 - [x] Centralized brand and semantic color tokens for primary, secondary, success, info, warning, error, and neutral UI states.
-- [x] Authenticated dashboard overview with explicit placeholders; no fabricated summary data.
+- [x] Dashboard overview with permission-filtered live summary metrics; activity history and notifications remain explicit placeholders.
 - [x] User management screen for listing, creating, updating, soft-deleting, and restoring users through the existing API.
 - [x] User account status UI: filter tabs Aktif / Nonaktif / Terhapus, status badge, and activate/deactivate actions (soft-delete tetap terpisah).
 - [x] Nuxt UI search input and status tabs use server-side name/email search plus `is_active` / trashed filters across paginated user results.
@@ -232,23 +232,28 @@ karena source code atau migration sudah dibuat.
 - [x] Donation list with status tabs (5 values), type tabs (Sekali/Bulanan), search, date range, export, sort, and pagination; detail view with donor and payment info.
 - [x] Donor list with search, stats columns, export, sort, and pagination (no date-range UI); detail adds kampanye paling sering + full ringkasan.
 - [x] Export UI: toolbar mass export (success) + per-row export; gated by `donations.export` / `donors.export`.
-- [ ] Dashboard summary API reads and live metrics.
+- [x] `GET /api/v1/dashboard/summary` dengan metrik Kampanye/Donasi/Donatur sesuai permission; Nuxt overview memuat kartu ringkasan dan tren donasi tahunan.
 - [x] Donation/donor export permissions seeded; broader report/PII export policy still open.
 - [x] Date range filter on Donasi via `DashboardDateRangeFilter` (Nuxt UI `UInputDate` + `UCalendar`; API `date_from`/`date_to`). Donatur list stays search-only.
 - [x] Server-side table column sorting on Users/Kampanye/Donasi/Donatur (`sort_by`/`sort_direction`, default `number` asc, sortable No. column).
+- [x] Audit Logs menu (`/dashboard/audit-logs`, permission `audit_logs.view`): Spatie Activitylog read API; log mutations + auth only (no ordinary GETs); password/PIN/token never in diff; filters log_name/event/date/search + detail modal.
 
 ### Phase 7 — Content and Media
 
+- [x] Operator Gallery API, model multi-image, validation, permission catalog (`galleries.view/create/update/delete/restore`; item foto memakai `galleries.update`), soft-delete/restore, and Nuxt CRUD screen.
+- [x] Gallery media uses public local storage temporarily (`MEDIA_DISK=public`); metadata and relative file paths are stored in the database. Copy media to the target disk with unchanged relative paths and verify before changing the setting.
+- [x] Gallery dashboard supports search, active/all/trashed filters, pagination, create/edit, cover replacement, appending/removing additional photos, soft-delete, and restore.
+- [x] Public `GET /api/v1/galleries/categories`, list, and slug detail APIs; exclude deleted galleries, inactive categories, and Kotak Amal.
+- [x] Public Nuxt `/galeri` list with category/search/pagination and `/galeri/{slug}` detail page.
 - [ ] Public content API/pages.
-- [ ] Gallery and multi-media model.
 - [ ] Sponsor/sponsorship context.
-- [ ] Media storage decision and upload metadata.
-- [ ] Public/private asset handling.
+- [ ] Long-term object storage choice and migration.
 - [ ] Legal/about/homepage content.
 
 ### Phase 8 — Secondary and deferred domains
 
-- [ ] Kotak Amal as Campaign subtype.
+- [x] Kotak Amal as Campaign subtype with scoped operator API, dedicated permission catalog, CRUD, optional image via configurable `MEDIA_DISK` (temporary and replaceable), soft-delete/restore, and Nuxt dashboard.
+- [ ] Public Kotak Amal pages/API.
 - [ ] LPYA context, report card, and SAW with permissions/private storage.
 - [ ] LPYA import preview/import with anonymized fixtures.
 - [ ] Qurban remains out until explicitly reactivated.
