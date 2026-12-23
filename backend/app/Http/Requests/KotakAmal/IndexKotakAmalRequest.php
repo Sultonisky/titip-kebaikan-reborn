@@ -21,7 +21,7 @@ class IndexKotakAmalRequest extends FormRequest
     {
         return [
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'status' => ['sometimes', 'string', 'in:all,active,inactive,completed,trashed'],
+            'status' => ['sometimes', 'string', 'in:all,active,inactive'],
             'sort_by' => ['sometimes', 'string', 'in:number,name,created_at'],
             'sort_direction' => ['sometimes', 'string', 'in:asc,desc'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
