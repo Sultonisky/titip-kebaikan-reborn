@@ -85,6 +85,28 @@ describe('groupPermissionCatalog', () => {
     ])
   })
 
+  it('shows sponsorship permissions with relevant localized labels', () => {
+    const groups = groupPermissionCatalog([
+      'sponsorships.view',
+      'sponsorships.create',
+      'sponsorships.update',
+      'sponsorships.update_status'
+    ])
+
+    expect(groups).toHaveLength(1)
+    expect(groups[0]).toMatchObject({
+      key: 'sponsorships',
+      label: 'Sponsorship',
+      icon: 'i-lucide-handshake'
+    })
+    expect(groups[0]?.permissions.map(permission => permission.label)).toEqual([
+      'Tambah program sponsorship',
+      'Ubah data program sponsorship',
+      'Aktifkan atau nonaktifkan program sponsorship',
+      'Lihat daftar dan detail sponsorship'
+    ])
+  })
+
   it('groups nested permission namespaces and keeps every catalog entry', () => {
     const groups = groupPermissionCatalog([
       'users.permissions.view',
