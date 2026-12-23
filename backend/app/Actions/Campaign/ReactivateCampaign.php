@@ -11,13 +11,19 @@ class ReactivateCampaign
 {
     public function execute(Campaign $campaign): Campaign
     {
-        if ($campaign->completion_reason !== CampaignCompletionReason::EXPIRED) {
+        if (! in_array($campaign->completion_reason, [
+            CampaignCompletionReason::EXPIRED,
+            CampaignCompletionReason::TARGET_REACHED,
+        ], true)) {
             throw ValidationException::withMessages([
                 'campaign' => 'Kampanye ini tidak dapat direaktivasi melalui tindakan ini.',
             ]);
         }
 
-        if ($campaign->expires_at?->isBefore(today())) {
+        if (
+            $campaign->completion_reason !== null
+            && $campaign->expires_at?->isBefore(today())
+        ) {
             throw ValidationException::withMessages([
                 'expires_at' => 'Perbarui atau hapus tanggal kedaluwarsa sebelum reaktivasi.',
             ]);
