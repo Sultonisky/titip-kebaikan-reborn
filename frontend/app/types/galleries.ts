@@ -1,5 +1,5 @@
 export type GalleryType = 'photo' | 'video'
-export type GalleryStatus = 'active' | 'trashed' | 'all'
+export type GalleryStatus = 'active' | 'inactive' | 'all'
 
 export interface GalleryCategory {
   id: number
@@ -23,6 +23,8 @@ export interface GalleryRecord {
   video_url: string | null
   description: string | null
   cover_url: string
+  status: GalleryStatus
+  is_active: boolean
   category: GalleryCategory | null
   items_count?: number
   items?: GalleryItem[]

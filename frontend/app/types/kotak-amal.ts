@@ -1,4 +1,4 @@
-export type KotakAmalStatus = 'active' | 'inactive' | 'completed' | 'trashed'
+export type KotakAmalStatus = 'active' | 'inactive'
 
 export interface KotakAmalRecord {
   id: number

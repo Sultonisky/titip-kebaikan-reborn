@@ -1,4 +1,4 @@
-export type CampaignStatus = 'active' | 'inactive' | 'completed' | 'trashed'
+export type CampaignStatus = 'active' | 'inactive' | 'completed'
 export type CampaignCompletionReason = 'expired' | 'target_reached' | null
 
 export interface CampaignCategory {

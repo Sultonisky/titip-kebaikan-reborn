@@ -42,7 +42,6 @@ export interface UpdateUserInput {
 export interface FetchUsersQuery {
   page: number
   search?: string
-  trashed?: boolean
   is_active?: boolean
   sort_by?: string
   sort_direction?: 'asc' | 'desc'
