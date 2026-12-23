@@ -84,6 +84,13 @@ or session values in browser storage.
 | GET | `/operator/sponsorships/{id}` | `sponsorships.view` | Sponsorship program detail |
 | PUT | `/operator/sponsorships/{id}` | `sponsorships.update` | Update program details and optionally replace its image |
 | PATCH | `/operator/sponsorships/{id}/status` | `sponsorships.update_status` | Activate or deactivate a sponsorship program |
+| GET | `/operator/lpya/students` | `lpya.students.view` | Paginated LPYA students; active/inactive and search filters |
+| GET | `/operator/lpya/students/{student}` | `lpya.students.view` | LPYA student detail with report cards |
+| PUT | `/operator/lpya/students/{student}` | `lpya.students.update` | Update LPYA student identity and school data |
+| PATCH | `/operator/lpya/students/{student}/status` | `lpya.students.update_status` | Activate or deactivate LPYA student |
+| GET | `/operator/lpya/saw` | `lpya.saw.view` | SAW C1-C5 result, normalization, preference, and ranking |
+| POST | `/operator/lpya/saw/manual` | `lpya.saw.create` | Create multiple LPYA students and their first SAW report period |
+| POST | `/operator/lpya/saw/recalculate` | `lpya.saw.update` | Recalculate persisted final scores for one or all periods |
 | GET | `/operator/gallery-categories` | `galleries.view` | Active category choices for Gallery forms |
 | GET | `/operator/galleries` | `galleries.view` | Paginated list; optional search, status, and sorting |
 | POST | `/operator/galleries` | `galleries.create` | Create Gallery with required cover and optional photos |
