@@ -9,11 +9,10 @@ import type {
 } from '~/types/kotak-amal'
 import {
   createKotakAmalPartner,
-  deleteKotakAmalPartner,
   fetchKotakAmal,
   fetchKotakAmalPartner,
-  restoreKotakAmalPartner,
-  updateKotakAmalPartner
+  updateKotakAmalPartner,
+  updateKotakAmalStatus
 } from '~/services/kotak-amal'
 import { createSortableHeader } from '~/utils/dataTable'
 import { hasUiPermission } from '~/utils/permissions'
@@ -39,16 +38,15 @@ const search = ref('')
 const appliedSearch = ref('')
 const loading = ref(false)
 const saving = ref(false)
-const restoringId = ref<number | null>(null)
+const statusPartnerId = ref<number | null>(null)
 const loadingEditId = ref<number | null>(null)
 const formOpen = ref(false)
 const formError = ref('')
 const editingPartner = ref<KotakAmalRecord | null>(null)
 const selectedPartner = ref<KotakAmalRecord | null>(null)
 const detailOpen = ref(false)
-const confirmOpen = ref(false)
-const pendingDelete = ref<KotakAmalRecord | null>(null)
-const actionSaving = ref(false)
+const statusOpen = ref(false)
+const pendingStatusPartner = ref<KotakAmalRecord | null>(null)
 const imageInput = ref<HTMLInputElement | null>(null)
 const imagePreviewUrl = ref<string | null>(null)
 const temporaryImageUrl = ref<string | null>(null)
@@ -67,9 +65,7 @@ const form = reactive({
 const canView = computed(() => hasUiPermission(auth.user, 'kotak_amal.view'))
 const canCreate = computed(() => hasUiPermission(auth.user, 'kotak_amal.create'))
 const canUpdate = computed(() => hasUiPermission(auth.user, 'kotak_amal.update'))
-const canDelete = computed(() => hasUiPermission(auth.user, 'kotak_amal.delete'))
-const canRestore = computed(() => hasUiPermission(auth.user, 'kotak_amal.restore'))
-const isTrashed = computed(() => activeStatus.value === 'trashed')
+const canUpdateStatus = computed(() => hasUiPermission(auth.user, 'kotak_amal.update_status'))
 const hasActiveFilters = computed(() =>
   Boolean(search.value.trim())
   || Boolean(appliedSearch.value)
@@ -79,8 +75,7 @@ const hasActiveFilters = computed(() =>
 const statusTabs: TabsItem[] = [
   { label: 'Aktif', value: 'active', icon: 'i-lucide-circle-check' },
   { label: 'Nonaktif', value: 'inactive', icon: 'i-lucide-circle-minus' },
-  { label: 'Semua', value: 'all', icon: 'i-lucide-layers' },
-  { label: 'Terhapus', value: 'trashed', icon: 'i-lucide-archive' }
+  { label: 'Semua', value: 'all', icon: 'i-lucide-layers' }
 ]
 
 const statusOptions = [
@@ -179,18 +174,14 @@ function getErrorMessage(error: unknown, fallback: string): string {
 function statusLabel(status: KotakAmalStatus): string {
   return {
     active: 'Aktif',
-    inactive: 'Tidak aktif',
-    completed: 'Selesai',
-    trashed: 'Terhapus'
+    inactive: 'Tidak aktif'
   }[status]
 }
 
-function statusColor(status: KotakAmalStatus): 'success' | 'warning' | 'neutral' | 'error' {
-  const colors: Record<KotakAmalStatus, 'success' | 'warning' | 'neutral' | 'error'> = {
+function statusColor(status: KotakAmalStatus): 'success' | 'warning' {
+  const colors: Record<KotakAmalStatus, 'success' | 'warning'> = {
     active: 'success',
-    inactive: 'warning',
-    completed: 'neutral',
-    trashed: 'error'
+    inactive: 'warning'
   }
 
   return colors[status]
@@ -320,11 +311,6 @@ function openDetail(partner: KotakAmalRecord): void {
   detailOpen.value = true
 }
 
-function openDeleteConfirmation(partner: KotakAmalRecord): void {
-  pendingDelete.value = partner
-  confirmOpen.value = true
-}
-
 async function submitForm(): Promise<void> {
   formError.value = ''
   saving.value = true
@@ -355,50 +341,35 @@ async function submitForm(): Promise<void> {
   }
 }
 
-async function performConfirmedDelete(): Promise<void> {
-  const partner = pendingDelete.value
-  if (!partner) {
-    return
-  }
-
-  actionSaving.value = true
-  try {
-    await deleteKotakAmalPartner(partner.id)
-    toast.add({ title: 'Mitra dipindahkan ke tempat sampah', color: 'success' })
-    confirmOpen.value = false
-    pendingDelete.value = null
-    if (partners.value.length === 1 && currentPage.value > 1) {
-      currentPage.value -= 1
-    }
-    await loadPartners()
-  } catch (error: unknown) {
-    toast.add({
-      title: 'Gagal menghapus mitra',
-      description: getErrorMessage(error, 'Silakan coba lagi.'),
-      color: 'error'
-    })
-  } finally {
-    actionSaving.value = false
-  }
+function confirmStatusChange(partner: KotakAmalRecord): void {
+  pendingStatusPartner.value = partner
+  statusOpen.value = true
 }
 
-async function restore(partner: KotakAmalRecord): Promise<void> {
-  restoringId.value = partner.id
+async function doStatusChange(): Promise<void> {
+  const partner = pendingStatusPartner.value
+  if (!partner) return
+
+  statusPartnerId.value = partner.id
   try {
-    await restoreKotakAmalPartner(partner.id)
-    toast.add({ title: 'Mitra Kotak Amal dipulihkan', color: 'success' })
-    if (partners.value.length === 1 && currentPage.value > 1) {
-      currentPage.value -= 1
-    }
+    const nextActive = !partner.is_active
+    await updateKotakAmalStatus(partner.id, nextActive)
+    toast.add({
+      title: nextActive ? 'Mitra diaktifkan' : 'Mitra dinonaktifkan',
+      description: `${partner.name} sekarang ${nextActive ? 'Aktif' : 'Tidak aktif'}.`,
+      color: 'success'
+    })
+    statusOpen.value = false
+    pendingStatusPartner.value = null
     await loadPartners()
   } catch (error: unknown) {
     toast.add({
-      title: 'Gagal memulihkan mitra',
+      title: 'Gagal mengubah status mitra',
       description: getErrorMessage(error, 'Silakan coba lagi.'),
       color: 'error'
     })
   } finally {
-    restoringId.value = null
+    statusPartnerId.value = null
   }
 }
 
@@ -417,7 +388,7 @@ watch(search, () => {
 })
 
 async function onStatusChange(value: string | number): Promise<void> {
-  if (['all', 'active', 'inactive', 'trashed'].includes(String(value))) {
+  if (['all', 'active', 'inactive'].includes(String(value))) {
     activeStatus.value = value as KotakAmalStatus | 'all'
   }
   currentPage.value = 1
@@ -575,61 +546,44 @@ onBeforeUnmount(revokeTemporaryImage)
           </template>
           <template #actions-cell="{ row }">
             <div class="flex justify-center gap-1">
-              <template v-if="isTrashed">
-                <UTooltip
-                  v-if="canRestore"
-                  text="Pulihkan mitra"
-                >
-                  <UButton
-                    icon="i-lucide-undo-2"
-                    color="success"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Pulihkan ${row.original.name}`"
-                    :loading="restoringId === row.original.id"
-                    @click="restore(row.original)"
-                  />
-                </UTooltip>
-              </template>
-              <template v-else>
-                <UTooltip text="Lihat detail mitra">
-                  <UButton
-                    icon="i-lucide-eye"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Lihat detail ${row.original.name}`"
-                    @click="openDetail(row.original)"
-                  />
-                </UTooltip>
-                <UTooltip
-                  v-if="canUpdate"
-                  text="Ubah mitra"
-                >
-                  <UButton
-                    icon="i-lucide-pencil"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Ubah ${row.original.name}`"
-                    :loading="loadingEditId === row.original.id"
-                    @click="openEditForm(row.original)"
-                  />
-                </UTooltip>
-                <UTooltip
-                  v-if="canDelete"
-                  text="Pindahkan ke tempat sampah"
-                >
-                  <UButton
-                    icon="i-lucide-archive"
-                    color="error"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Hapus ${row.original.name}`"
-                    @click="openDeleteConfirmation(row.original)"
-                  />
-                </UTooltip>
-              </template>
+              <UTooltip text="Lihat detail mitra">
+                <UButton
+                  icon="i-lucide-eye"
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`Lihat detail ${row.original.name}`"
+                  @click="openDetail(row.original)"
+                />
+              </UTooltip>
+              <UTooltip
+                v-if="canUpdate"
+                text="Ubah mitra"
+              >
+                <UButton
+                  icon="i-lucide-pencil"
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`Ubah ${row.original.name}`"
+                  :loading="loadingEditId === row.original.id"
+                  @click="openEditForm(row.original)"
+                />
+              </UTooltip>
+              <UTooltip
+                v-if="canUpdateStatus"
+                :text="row.original.is_active ? 'Nonaktifkan mitra' : 'Aktifkan mitra'"
+              >
+                <UButton
+                  :icon="row.original.is_active ? 'i-lucide-circle-pause' : 'i-lucide-circle-play'"
+                  :color="row.original.is_active ? 'warning' : 'success'"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`${row.original.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${row.original.name}`"
+                  :loading="statusPartnerId === row.original.id"
+                  @click="confirmStatusChange(row.original)"
+                />
+              </UTooltip>
             </div>
           </template>
         </UTable>
@@ -811,24 +765,33 @@ onBeforeUnmount(revokeTemporaryImage)
     </UModal>
 
     <UModal
-      v-model:open="confirmOpen"
-      title="Pindahkan mitra ke tempat sampah?"
-      :description="`Mitra ${pendingDelete?.name ?? ''} dapat dipulihkan dari filter Terhapus.`"
+      v-model:open="statusOpen"
+      :title="pendingStatusPartner?.is_active ? 'Nonaktifkan mitra' : 'Aktifkan mitra'"
       :ui="{ footer: 'justify-end' }"
     >
+      <template #body>
+        <p class="text-muted">
+          {{ pendingStatusPartner?.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+          <span class="font-medium text-highlighted">{{ pendingStatusPartner?.name }}</span>?
+          {{ pendingStatusPartner?.is_active
+            ? 'Mitra tidak akan tampil di halaman publik.'
+            : 'Mitra akan tampil kembali di halaman publik.' }}
+        </p>
+      </template>
       <template #footer>
         <UButton
           color="neutral"
           variant="ghost"
           label="Batal"
-          :disabled="actionSaving"
-          @click="confirmOpen = false"
+          :disabled="statusPartnerId !== null"
+          @click="statusOpen = false"
         />
         <UButton
-          color="error"
-          label="Pindahkan"
-          :loading="actionSaving"
-          @click="performConfirmedDelete"
+          :color="pendingStatusPartner?.is_active ? 'warning' : 'success'"
+          :icon="pendingStatusPartner?.is_active ? 'i-lucide-circle-pause' : 'i-lucide-circle-play'"
+          :label="pendingStatusPartner?.is_active ? 'Nonaktifkan' : 'Aktifkan'"
+          :loading="statusPartnerId !== null"
+          @click="doStatusChange"
         />
       </template>
     </UModal>
