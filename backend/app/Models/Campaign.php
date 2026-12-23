@@ -68,10 +68,6 @@ class Campaign extends Model
 
     public function status(): string
     {
-        if ($this->trashed()) {
-            return 'trashed';
-        }
-
         if ($this->completion_reason !== null
             || ($this->is_active && $this->expires_at?->isBefore(today()))) {
             return 'completed';
