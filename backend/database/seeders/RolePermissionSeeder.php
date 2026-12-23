@@ -44,6 +44,13 @@ class RolePermissionSeeder extends Seeder
             'sponsorships.update',
             'sponsorships.update_status',
             'audit_logs.view',
+            'lpya.students.view',
+            'lpya.students.create',
+            'lpya.students.update',
+            'lpya.students.update_status',
+            'lpya.saw.view',
+            'lpya.saw.create',
+            'lpya.saw.update',
         ];
 
         foreach ($permissions as $permission) {
