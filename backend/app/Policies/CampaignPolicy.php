@@ -27,14 +27,9 @@ class CampaignPolicy
         return ! $this->isKotakAmal($campaign) && $user->can('campaigns.update');
     }
 
-    public function delete(User $user, Campaign $campaign): bool
+    public function updateStatus(User $user, Campaign $campaign): bool
     {
-        return ! $this->isKotakAmal($campaign) && $user->can('campaigns.delete');
-    }
-
-    public function restore(User $user, Campaign $campaign): bool
-    {
-        return ! $this->isKotakAmal($campaign) && $user->can('campaigns.restore');
+        return ! $this->isKotakAmal($campaign) && $user->can('campaigns.update_status');
     }
 
     public function reactivate(User $user, Campaign $campaign): bool

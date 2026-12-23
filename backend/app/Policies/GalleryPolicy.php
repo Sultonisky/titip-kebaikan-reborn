@@ -27,14 +27,9 @@ class GalleryPolicy
         return $user->can('galleries.update');
     }
 
-    public function delete(User $user, Gallery $gallery): bool
+    public function updateStatus(User $user, Gallery $gallery): bool
     {
-        return $user->can('galleries.delete');
-    }
-
-    public function restore(User $user, Gallery $gallery): bool
-    {
-        return $user->can('galleries.restore');
+        return $user->can('galleries.update_status');
     }
 
     public function forceDelete(User $user, Gallery $gallery): bool
