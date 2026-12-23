@@ -21,7 +21,8 @@ const groupDetails: Record<string, { label: string, icon: string }> = {
   'donations': { label: 'Donasi', icon: 'i-lucide-hand-coins' },
   'donors': { label: 'Donatur', icon: 'i-lucide-users-round' },
   'galleries': { label: 'Galeri', icon: 'i-lucide-images' },
-  'sponsorships': { label: 'Sponsorship', icon: 'i-lucide-handshake' }
+  'sponsorships': { label: 'Sponsorship', icon: 'i-lucide-handshake' },
+  'lpya': { label: 'LPYA', icon: 'i-lucide-graduation-cap' }
 }
 
 const permissionLabels: Record<string, string> = {
@@ -54,7 +55,14 @@ const permissionLabels: Record<string, string> = {
   'sponsorships.view': 'Lihat daftar dan detail sponsorship',
   'sponsorships.create': 'Tambah program sponsorship',
   'sponsorships.update': 'Ubah data program sponsorship',
-  'sponsorships.update_status': 'Aktifkan atau nonaktifkan program sponsorship'
+  'sponsorships.update_status': 'Aktifkan atau nonaktifkan program sponsorship',
+  'lpya.students.view': 'Lihat daftar dan detail murid LPYA',
+  'lpya.students.create': 'Tambah murid LPYA',
+  'lpya.students.update': 'Ubah data murid LPYA',
+  'lpya.students.update_status': 'Aktifkan atau nonaktifkan murid LPYA',
+  'lpya.saw.view': 'Lihat hasil perhitungan SAW LPYA',
+  'lpya.saw.create': 'Input murid dan kriteria SAW manual',
+  'lpya.saw.update': 'Hitung ulang nilai SAW LPYA'
 }
 
 export function hasUiPermission(user: UserSession | null, permission: string): boolean {

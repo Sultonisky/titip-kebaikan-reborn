@@ -3,6 +3,7 @@ export interface DashboardNavItem {
   icon: string
   to: string
   permission?: string
+  children?: DashboardNavItem[]
 }
 
 /** Sidebar links for the operator dashboard. Extend when adding routes. */
@@ -57,6 +58,25 @@ export const dashboardNavItems: DashboardNavItem[] = [
     permission: 'sponsorships.view'
   },
   {
+    label: 'LPYA',
+    icon: 'i-lucide-graduation-cap',
+    to: '/dashboard/lpya/students',
+    children: [
+      {
+        label: 'Data Murid',
+        icon: 'i-lucide-users',
+        to: '/dashboard/lpya/students',
+        permission: 'lpya.students.view'
+      },
+      {
+        label: 'Perhitungan SAW',
+        icon: 'i-lucide-calculator',
+        to: '/dashboard/lpya/saw',
+        permission: 'lpya.saw.view'
+      }
+    ]
+  },
+  {
     label: 'Audit Logs',
     icon: 'i-lucide-scroll-text',
     to: '/dashboard/audit-logs',
@@ -66,6 +86,15 @@ export const dashboardNavItems: DashboardNavItem[] = [
 
 /** Topbar page title from the current path. Extend with new dashboard routes. */
 export function dashboardPageTitle(path: string): string {
+  if (path.startsWith('/dashboard/lpya/students')) {
+    return 'LPYA - Data Murid'
+  }
+  if (path.startsWith('/dashboard/lpya/saw')) {
+    return 'LPYA - Perhitungan SAW'
+  }
+  if (path.startsWith('/dashboard/lpya')) {
+    return 'LPYA - Murid & SAW'
+  }
   if (path.startsWith('/dashboard/audit-logs')) {
     return 'Audit Logs'
   }
