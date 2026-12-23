@@ -36,7 +36,7 @@ karena source code atau migration sudah dibuat.
 | 4 — Public donate UX | Belum dimulai | |
 | 5 — Operator campaign/donation UX | Sedang berjalan | Campaign, ledger, donation, donor, export, date range, column sort selesai |
 | 6 — Dashboard | Sedang berjalan | Ringkasan API dan metrik live tersedia; notifikasi/riwayat aktivitas masih placeholder |
-| 7 — Content/Media | Implementasi awal | Operator + public Gallery API/pages dan multi-image CRUD tersedia; storage masih sementara; sponsorship belum ada |
+| 7 — Content/Media | Implementasi awal | Operator + public Gallery API/pages dan multi-image CRUD tersedia; operator Sponsorship API/dashboard aktif/nonaktif tersedia; public sponsorship dan export menyusul; storage masih sementara |
 | 8 — Kotak Amal/LPYA | Sedang berjalan | Operator Kotak Amal tersedia sebagai subtype Campaign; media via `MEDIA_DISK` masih sementara; public flow dan LPYA menyusul |
 
 ## Pembaruan terbaru (Identity + auth UX)
@@ -73,7 +73,7 @@ karena source code atau migration sudah dibuat.
 - [x] Category master migration/model dan kategori awal Santunan, Pendidikan, Pembangunan, Bantuan, dan Lainnya.
 - [x] `CategorySeeder` dipisah dari `DatabaseSeeder` — aman dijalankan di environment mana pun termasuk production; demo seeder tidak lagi menyertakannya.
 - [x] Campaign migration/model, financial target terpisah, dan append-only ledger untuk disalurkan/operasional/relawan.
-- [x] Operator Campaign API dengan permission per-user, validasi, Resource, query service, soft-delete/restore, status, featured, dan reaktivasi setelah expiry dikoreksi.
+- [x] Operator Campaign API dengan permission per-user, validasi, Resource, query service, status Aktif/Nonaktif, featured, dan reaktivasi setelah expiry dikoreksi.
 - [x] Slug dibuat otomatis dan stabil saat nama berubah; maksimal satu Campaign aktif featured.
 - [x] Dana terkumpul tidak dapat diedit; nilainya `null` sampai context Donation menyediakan sumber successful donations.
 - [x] Expiry campaign diproses oleh scheduler Laravel; completion karena target menunggu integrasi Donation.
@@ -141,7 +141,7 @@ karena source code atau migration sudah dibuat.
 
 - [x] Permission catalog for Reborn capabilities.
 - [x] Assign permissions directly to a user.
-- [x] User list/create/show/update/soft-delete/restore API.
+- [x] User list/create/show/update/status API; akun dinonaktifkan sebagai pengganti soft-delete/restore.
 - [x] Permission update API.
 - [x] Permission-target API and direct-assignment protection; Super Admin accounts are excluded because they bypass the catalog.
 - [x] Login API (credential cocok **dan** `is_active = true`; inactive → 422 sama seperti credential salah).
@@ -170,12 +170,12 @@ karena source code atau migration sudah dibuat.
 - [x] Campaign policy/permission checks.
 - [ ] Public `GET /campaigns`.
 - [ ] Public `GET /campaigns/{slug}`.
-- [x] Operator create/update/delete/restore/reactivate endpoints (under `/operator/campaigns`).
+- [x] Operator create/update/status/reactivate endpoints (under `/operator/campaigns`); hapus/pulihkan kampanye diganti status Aktif/Nonaktif.
 - [x] No manual campaign collected amount edit; the API rejects these inputs.
 - [ ] Public Campaign Nuxt pages.
 - [x] Operator Campaign Nuxt management page.
 - [x] Browser E2E for Super Admin access, operator campaign creation, out-of-order search responses, and ledger create/reversal from campaign detail.
-- [x] Campaign API tests for validation, authorization, lifecycle, soft-delete, and ledger-derived totals.
+- [x] Campaign API tests for validation, authorization, lifecycle status, and ledger-derived totals.
 - [x] Ledger entry management UI/API for operator dashboard; immutable corrections use linked reversal entries.
 
 ### Phase 3 — Donor and Donation
@@ -227,7 +227,7 @@ karena source code atau migration sudah dibuat.
 - [x] User account status UI: filter tabs Aktif / Nonaktif / Terhapus, status badge, and activate/deactivate actions (soft-delete tetap terpisah).
 - [x] Nuxt UI search input and status tabs use server-side name/email search plus `is_active` / trashed filters across paginated user results.
 - [x] Direct permission assignment UI with searchable user selection, grouped catalog, and save/reset actions; Super Admin targets are excluded.
-- [x] Operator campaign management, including create/update/delete/restore/reactivate/status/featured actions.
+- [x] Operator campaign management, including create/update/status/reactivate/featured actions.
 - [x] Ledger entry UI for operational/disbursed/volunteer values; immutable corrections use linked reversal entries.
 - [x] Donation list with status tabs (5 values), type tabs (Sekali/Bulanan), search, date range, export, sort, and pagination; detail view with donor and payment info.
 - [x] Donor list with search, stats columns, export, sort, and pagination (no date-range UI); detail adds kampanye paling sering + full ringkasan.
@@ -240,19 +240,22 @@ karena source code atau migration sudah dibuat.
 
 ### Phase 7 — Content and Media
 
-- [x] Operator Gallery API, model multi-image, validation, permission catalog (`galleries.view/create/update/delete/restore`; item foto memakai `galleries.update`), soft-delete/restore, and Nuxt CRUD screen.
+- [x] Operator Gallery API, model multi-image, validation, permission catalog (`galleries.view/create/update/update_status`; penghapusan foto tambahan memakai `galleries.update`), status Aktif/Nonaktif, dan Nuxt CRUD screen.
 - [x] Gallery media uses public local storage temporarily (`MEDIA_DISK=public`); metadata and relative file paths are stored in the database. Copy media to the target disk with unchanged relative paths and verify before changing the setting.
-- [x] Gallery dashboard supports search, active/all/trashed filters, pagination, create/edit, cover replacement, appending/removing additional photos, soft-delete, and restore.
-- [x] Public `GET /api/v1/galleries/categories`, list, and slug detail APIs; exclude deleted galleries, inactive categories, and Kotak Amal.
+- [x] Gallery dashboard supports search, Active/Inactive/All filters, pagination, create/edit, cover replacement, appending/removing additional photos, and activate/deactivate status.
+- [x] Public `GET /api/v1/galleries/categories`, list, and slug detail APIs; only active galleries, active public categories, and non-Kotak-Amal categories are included.
 - [x] Public Nuxt `/galeri` list with category/search/pagination and `/galeri/{slug}` detail page.
+- [x] Sponsorship sebagai domain terpisah: model/migration, API operator berizin, filter/search/sort/pagination, upload/penggantian foto, dan halaman dashboard dengan status Aktif/Nonaktif saja. Hanya sponsorship aktif yang akan masuk public listing; delete/restore tidak tersedia.
+- [x] Permission Sponsorship dipisahkan: `sponsorships.update` untuk edit data, dan `sponsorships.update_status` khusus tombol toggle Aktif/Nonaktif.
+- [ ] Export Sponsorship (single CSV + ekspor daftar) yang ada di legacy.
+- [ ] Public sponsorship API/pages dari legacy.
 - [ ] Public content API/pages.
-- [ ] Sponsor/sponsorship context.
 - [ ] Long-term object storage choice and migration.
 - [ ] Legal/about/homepage content.
 
 ### Phase 8 — Secondary and deferred domains
 
-- [x] Kotak Amal as Campaign subtype with scoped operator API, dedicated permission catalog, CRUD, optional image via configurable `MEDIA_DISK` (temporary and replaceable), soft-delete/restore, and Nuxt dashboard.
+- [x] Kotak Amal as Campaign subtype with scoped operator API, dedicated permission catalog, CRUD, optional image via configurable `MEDIA_DISK`, status Aktif/Nonaktif, public active listing, and Nuxt dashboard.
 - [ ] Public Kotak Amal pages/API.
 - [ ] LPYA context, report card, and SAW with permissions/private storage.
 - [ ] LPYA import preview/import with anonymized fixtures.
