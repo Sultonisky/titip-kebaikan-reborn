@@ -24,7 +24,7 @@ class IndexGalleriesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['sometimes', Rule::in(['active', 'trashed', 'all'])],
+            'status' => ['sometimes', Rule::in(['active', 'inactive', 'all'])],
             'search' => ['sometimes', 'nullable', 'string', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
