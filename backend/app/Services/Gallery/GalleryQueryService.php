@@ -22,8 +22,10 @@ class GalleryQueryService
             ->withCount('items');
         $status = $filters['status'] ?? 'active';
 
-        if ($status === 'trashed') {
-            $query->onlyTrashed();
+        if ($status === 'active') {
+            $query->where('is_active', true);
+        } elseif ($status === 'inactive') {
+            $query->where('is_active', false);
         }
 
         $query->when(isset($filters['search']) && $filters['search'] !== '', static function (Builder $builder) use ($filters): void {
@@ -51,6 +53,7 @@ class GalleryQueryService
     public function paginatePublic(array $filters): LengthAwarePaginator
     {
         $query = Gallery::query()
+            ->where('is_active', true)
             ->whereHas('category', static function (Builder $builder): void {
                 $builder->where('is_active', true)
                     ->where('slug', '!=', 'kotak_amal');
@@ -91,6 +94,7 @@ class GalleryQueryService
     public function findPublicBySlug(string $slug): Gallery
     {
         return Gallery::query()
+            ->where('is_active', true)
             ->where('slug', $slug)
             ->whereHas('category', static function (Builder $builder): void {
                 $builder->where('is_active', true)
