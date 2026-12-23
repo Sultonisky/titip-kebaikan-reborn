@@ -28,6 +28,7 @@ class GalleryFactory extends Factory
             'type' => 'photo',
             'video_url' => null,
             'description' => fake()->sentence(),
+            'is_active' => true,
         ];
     }
 }
