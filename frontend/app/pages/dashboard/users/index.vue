@@ -3,7 +3,7 @@ import type { TableColumn, TabsItem } from '@nuxt/ui'
 import { useDebounceFn } from '@vueuse/core'
 import type { UserRole } from '~/types/auth'
 import type { CreateUserInput, UpdateUserInput, UserAccountStatus, UserRecord } from '~/types/users'
-import { createUser, deleteUser, fetchUsers, restoreUser, updateUser, updateUserStatus } from '~/services/users'
+import { createUser, fetchUsers, updateUser, updateUserStatus } from '~/services/users'
 import { createSortableHeader } from '~/utils/dataTable'
 import { hasUiPermission } from '~/utils/permissions'
 import { tableRowNumber } from '~/utils/tableRowNumber'
@@ -23,7 +23,7 @@ const currentPage = ref(1)
 const lastPage = ref(1)
 const perPage = ref(15)
 const totalUsers = ref(0)
-const activeStatus = ref<'active' | 'inactive' | 'trashed'>('active')
+const activeStatus = ref<'active' | 'inactive'>('active')
 const activeRole = ref<'all' | UserRole>('all')
 const search = ref('')
 const appliedSearch = ref('')
@@ -33,50 +33,42 @@ const sort = reactive({
   sort_direction: 'asc' as 'asc' | 'desc'
 })
 const saving = ref(false)
-const deleting = ref(false)
-const restoringUserId = ref<number | null>(null)
 const statusUserId = ref<number | null>(null)
 const formOpen = ref(false)
-const deleteOpen = ref(false)
 const statusOpen = ref(false)
 const showPassword = ref(false)
 const editingUser = ref<UserRecord | null>(null)
-const pendingDelete = ref<UserRecord | null>(null)
 const pendingStatus = ref<UserRecord | null>(null)
 const formError = ref('')
 
 const canViewUsers = computed(() => hasUiPermission(auth.user, 'users.view'))
 const canCreateUsers = computed(() => hasUiPermission(auth.user, 'users.create'))
 const canUpdateUsers = computed(() => hasUiPermission(auth.user, 'users.update'))
-const canDeleteUsers = computed(() => hasUiPermission(auth.user, 'users.delete'))
-const canRestoreUsers = computed(() => hasUiPermission(auth.user, 'users.restore'))
-
-const showTrashed = computed(() => activeStatus.value === 'trashed')
+const canUpdateUserStatus = computed(() => hasUiPermission(auth.user, 'users.update_status'))
 const showInactive = computed(() => activeStatus.value === 'inactive')
 
 const roleOptions: { label: string, value: UserRole }[] = [
   { label: 'Super Admin', value: 'super_admin' },
   { label: 'Admin', value: 'admin' },
-  { label: 'Pengguna', value: 'user' }
+  { label: 'User', value: 'user' }
 ]
 
 const roleLabels: Record<UserRole, string> = {
   super_admin: 'Super Admin',
   admin: 'Admin',
-  user: 'Pengguna'
+  user: 'User'
 }
 
 const roleTabs: TabsItem[] = [
   { label: 'Semua', value: 'all', icon: 'i-lucide-users' },
   { label: 'Super Admin', value: 'super_admin', icon: 'i-lucide-shield-check' },
   { label: 'Admin', value: 'admin', icon: 'i-lucide-shield' },
-  { label: 'Pengguna', value: 'user', icon: 'i-lucide-user' }
+  { label: 'User', value: 'user', icon: 'i-lucide-user' }
 ]
 
 const statusTabs: TabsItem[] = [
   { label: 'Aktif', value: 'active', icon: 'i-lucide-circle-check' },
-  { label: 'Nonaktif', value: 'inactive', icon: 'i-lucide-circle-minus' },
-  { label: 'Terhapus', value: 'trashed', icon: 'i-lucide-archive' }
+  { label: 'Nonaktif', value: 'inactive', icon: 'i-lucide-circle-minus' }
 ]
 
 const form = reactive({
@@ -109,7 +101,7 @@ const hasActiveFilters = computed(
 
 const headerCountText = computed(() => {
   const count = activeRole.value === 'all' ? totalUsers.value : filteredUsers.value.length
-  return `${count} pengguna`
+  return `${count} user${count === 1 ? '' : 's'}`
 })
 
 const rangeStart = computed(() => {
@@ -252,8 +244,7 @@ async function loadUsers(): Promise<void> {
   try {
     const response = await fetchUsers({
       page: currentPage.value,
-      trashed: showTrashed.value,
-      is_active: showTrashed.value ? undefined : activeStatus.value === 'active',
+      is_active: activeStatus.value === 'active',
       search: appliedSearch.value,
       sort_by: sort.sort_by,
       sort_direction: sort.sort_direction
@@ -355,46 +346,6 @@ async function submitForm(): Promise<void> {
   }
 }
 
-function confirmDelete(user: UserRecord): void {
-  pendingDelete.value = user
-  deleteOpen.value = true
-}
-
-async function doDelete(): Promise<void> {
-  const user = pendingDelete.value
-
-  if (!user) {
-    return
-  }
-
-  deleting.value = true
-
-  try {
-    await deleteUser(user.id)
-    toast.add({
-      title: 'Pengguna dihapus',
-      description: `${user.name} dipindahkan ke terhapus.`,
-      color: 'success'
-    })
-    deleteOpen.value = false
-    pendingDelete.value = null
-
-    if (users.value.length === 1 && currentPage.value > 1) {
-      currentPage.value -= 1
-    }
-
-    await loadUsers()
-  } catch (error: unknown) {
-    toast.add({
-      title: 'Gagal menghapus',
-      description: getErrorMessage(error, 'Silakan coba lagi.'),
-      color: 'error'
-    })
-  } finally {
-    deleting.value = false
-  }
-}
-
 function confirmStatusChange(user: UserRecord): void {
   pendingStatus.value = user
   statusOpen.value = true
@@ -436,28 +387,6 @@ async function doStatusChange(): Promise<void> {
   }
 }
 
-async function restore(user: UserRecord): Promise<void> {
-  restoringUserId.value = user.id
-
-  try {
-    await restoreUser(user.id)
-    toast.add({
-      title: 'Pengguna dipulihkan',
-      description: `${user.name} berhasil dipulihkan dari terhapus.`,
-      color: 'success'
-    })
-    await loadUsers()
-  } catch (error: unknown) {
-    toast.add({
-      title: 'Gagal memulihkan',
-      description: getErrorMessage(error, 'Silakan coba lagi.'),
-      color: 'error'
-    })
-  } finally {
-    restoringUserId.value = null
-  }
-}
-
 const applySearch = useDebounceFn(async () => {
   const next = search.value.trim()
 
@@ -485,7 +414,7 @@ async function resetFilters(): Promise<void> {
 }
 
 async function onStatusChange(value: string | number): Promise<void> {
-  if (value === 'trashed' || value === 'inactive' || value === 'active') {
+  if (value === 'inactive' || value === 'active') {
     activeStatus.value = value
   } else {
     activeStatus.value = 'active'
@@ -577,11 +506,9 @@ onMounted(() => {
             <DashboardEmpty
               icon="i-lucide-users"
               title="Tidak ada pengguna"
-              :description="showTrashed
-                ? 'Tidak ada pengguna terhapus yang cocok dengan filter.'
-                : showInactive
-                  ? 'Tidak ada pengguna nonaktif yang cocok dengan filter.'
-                  : 'Coba ubah pencarian atau filter peran/status.'"
+              :description="showInactive
+                ? 'Tidak ada pengguna nonaktif yang cocok dengan filter.'
+                : 'Coba ubah pencarian atau filter peran/status.'"
             />
           </template>
           <template #number-cell="{ row }">
@@ -627,100 +554,51 @@ onMounted(() => {
 
           <template #actions-cell="{ row }">
             <div class="flex justify-center gap-1">
-              <template v-if="showTrashed">
-                <UTooltip
-                  v-if="canRestoreUsers"
-                  text="Pulihkan pengguna"
-                >
+              <UTooltip
+                v-if="canUpdateUsers"
+                text="Ubah pengguna"
+              >
+                <UButton
+                  icon="i-lucide-pencil"
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  type="button"
+                  :aria-label="`Ubah ${row.original.name}`"
+                  @click="openEditForm(row.original)"
+                />
+              </UTooltip>
+              <UTooltip
+                v-if="canUpdateUserStatus && auth.user?.id !== row.original.id"
+                :text="row.original.is_active ? 'Nonaktifkan akun' : 'Aktifkan akun'"
+              >
+                <UButton
+                  :icon="row.original.is_active ? 'i-lucide-user-round-x' : 'i-lucide-user-round-check'"
+                  :color="row.original.is_active ? 'warning' : 'success'"
+                  variant="ghost"
+                  size="xs"
+                  type="button"
+                  :aria-label="`${row.original.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${row.original.name}`"
+                  :loading="statusUserId === row.original.id"
+                  @click="confirmStatusChange(row.original)"
+                />
+              </UTooltip>
+              <UTooltip
+                v-else-if="canUpdateUserStatus"
+                text="Anda tidak dapat mengubah status akun sendiri"
+              >
+                <span class="inline-flex">
                   <UButton
-                    icon="i-lucide-undo-2"
-                    color="success"
-                    variant="ghost"
-                    size="xs"
-                    type="button"
-                    :aria-label="`Pulihkan ${row.original.name}`"
-                    :loading="restoringUserId === row.original.id"
-                    @click="restore(row.original)"
-                  />
-                </UTooltip>
-              </template>
-              <template v-else>
-                <UTooltip
-                  v-if="canUpdateUsers"
-                  text="Ubah pengguna"
-                >
-                  <UButton
-                    icon="i-lucide-pencil"
+                    icon="i-lucide-lock-keyhole"
                     color="neutral"
                     variant="ghost"
                     size="xs"
                     type="button"
-                    :aria-label="`Ubah ${row.original.name}`"
-                    @click="openEditForm(row.original)"
+                    disabled
+                    aria-label="Tidak dapat mengubah status akun sendiri"
                   />
-                </UTooltip>
-                <UTooltip
-                  v-if="canUpdateUsers && auth.user?.id !== row.original.id"
-                  :text="row.original.is_active ? 'Nonaktifkan akun' : 'Aktifkan akun'"
-                >
-                  <UButton
-                    :icon="row.original.is_active ? 'i-lucide-user-round-x' : 'i-lucide-user-round-check'"
-                    :color="row.original.is_active ? 'warning' : 'success'"
-                    variant="ghost"
-                    size="xs"
-                    type="button"
-                    :aria-label="`${row.original.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${row.original.name}`"
-                    :loading="statusUserId === row.original.id"
-                    @click="confirmStatusChange(row.original)"
-                  />
-                </UTooltip>
-                <UTooltip
-                  v-else-if="canUpdateUsers"
-                  text="Anda tidak dapat mengubah status akun sendiri"
-                >
-                  <span class="inline-flex">
-                    <UButton
-                      icon="i-lucide-lock-keyhole"
-                      color="neutral"
-                      variant="ghost"
-                      size="xs"
-                      type="button"
-                      disabled
-                      aria-label="Tidak dapat mengubah status akun sendiri"
-                    />
-                  </span>
-                </UTooltip>
-                <UTooltip
-                  v-if="canDeleteUsers && auth.user?.id !== row.original.id"
-                  text="Hapus pengguna"
-                >
-                  <UButton
-                    icon="i-lucide-archive"
-                    color="error"
-                    variant="ghost"
-                    size="xs"
-                    type="button"
-                    :aria-label="`Hapus ${row.original.name}`"
-                    @click="confirmDelete(row.original)"
-                  />
-                </UTooltip>
-                <UTooltip
-                  v-else-if="canDeleteUsers"
-                  text="Anda tidak dapat menghapus akun sendiri"
-                >
-                  <span class="inline-flex">
-                    <UButton
-                      icon="i-lucide-lock-keyhole"
-                      color="neutral"
-                      variant="ghost"
-                      size="xs"
-                      type="button"
-                      disabled
-                      aria-label="Tidak dapat menghapus akun sendiri"
-                    />
-                  </span>
-                </UTooltip>
-              </template>
+                </span>
+              </UTooltip>
             </div>
           </template>
         </UTable>
@@ -881,38 +759,6 @@ onMounted(() => {
           type="button"
           :loading="statusUserId !== null"
           @click="doStatusChange"
-        />
-      </template>
-    </UModal>
-
-    <UModal
-      v-model:open="deleteOpen"
-      title="Hapus pengguna"
-      :ui="{ footer: 'justify-end' }"
-    >
-      <template #body>
-        <p class="text-muted">
-          Hapus
-          <span class="font-medium text-highlighted">{{ pendingDelete?.name }}</span>?
-          Akun dan riwayatnya tetap disimpan, dan dapat dipulihkan dari tab Terhapus.
-        </p>
-      </template>
-      <template #footer>
-        <UButton
-          color="neutral"
-          variant="ghost"
-          label="Batal"
-          type="button"
-          :disabled="deleting"
-          @click="deleteOpen = false"
-        />
-        <UButton
-          color="error"
-          icon="i-lucide-archive"
-          label="Hapus"
-          type="button"
-          :loading="deleting"
-          @click="doDelete"
         />
       </template>
     </UModal>
