@@ -12,13 +12,17 @@ export function fetchLpyaStudents(params: {
   per_page: number
   status?: 'active' | 'inactive' | 'all'
   search?: string
+  sort_by?: string
+  sort_direction?: 'asc' | 'desc'
 }) {
   return apiFetch<PaginatedLpyaStudents>('/operator/lpya/students', {
     query: {
       page: params.page,
       per_page: params.per_page,
       status: params.status === 'all' ? undefined : params.status,
-      search: params.search || undefined
+      search: params.search || undefined,
+      sort_by: params.sort_by,
+      sort_direction: params.sort_direction
     }
   })
 }
@@ -51,7 +55,12 @@ export function updateLpyaStudentStatus(id: number, isActive: boolean) {
   }).then(response => response.data)
 }
 
-export function fetchLpyaSaw(params: { academic_year?: string, semester?: number }) {
+export function fetchLpyaSaw(params: {
+  academic_year?: string
+  semester?: number
+  page?: number
+  per_page?: number
+}) {
   return apiFetch<{ weights: Record<string, number>, extrema: Record<string, number>, rows: SawRow[] }>(
     '/operator/lpya/saw',
     { query: params }
