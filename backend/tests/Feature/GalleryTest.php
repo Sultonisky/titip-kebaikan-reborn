@@ -17,7 +17,7 @@ class GalleryTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_gallery_crud_uploads_media_to_configured_disk_and_restores_soft_deleted_gallery(): void
+    public function test_gallery_crud_uploads_media_and_supports_active_status(): void
     {
         Storage::fake('public');
         config(['media.disk' => 'public']);
@@ -26,8 +26,7 @@ class GalleryTest extends TestCase
             'galleries.view',
             'galleries.create',
             'galleries.update',
-            'galleries.delete',
-            'galleries.restore',
+            'galleries.update_status',
         );
         $category = Category::factory()->create();
 
@@ -93,18 +92,25 @@ class GalleryTest extends TestCase
 
         $this->actingAs($user)
             ->deleteJson("/api/v1/operator/galleries/{$gallery->id}")
-            ->assertOk()
-            ->assertJsonPath('ok', true);
-        $this->assertSoftDeleted('galleries', ['id' => $gallery->id]);
+            ->assertStatus(405);
 
-        $this->getJson('/api/v1/operator/galleries?status=trashed')
+        $this->patchJson("/api/v1/operator/galleries/{$gallery->id}/status", [
+            'is_active' => false,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'inactive')
+            ->assertJsonPath('data.is_active', false);
+
+        $this->getJson('/api/v1/operator/galleries?status=inactive')
             ->assertOk()
             ->assertJsonPath('meta.total', 1);
 
-        $this->postJson("/api/v1/operator/galleries/{$gallery->id}/restore")
+        $this->patchJson("/api/v1/operator/galleries/{$gallery->id}/status", [
+            'is_active' => true,
+        ])
             ->assertOk()
-            ->assertJsonPath('data.title', 'Bakti Sosial Reborn');
-        $this->assertDatabaseHas('galleries', ['id' => $gallery->id, 'deleted_at' => null]);
+            ->assertJsonPath('data.title', 'Bakti Sosial Reborn')
+            ->assertJsonPath('data.status', 'active');
     }
 
     public function test_gallery_api_requires_authentication_and_specific_permissions(): void
@@ -114,6 +120,26 @@ class GalleryTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->getJson('/api/v1/operator/galleries')
             ->assertForbidden();
+    }
+
+    public function test_gallery_update_permission_is_separate_from_status_permission(): void
+    {
+        $gallery = Gallery::factory()->create(['is_active' => true]);
+
+        $updateUser = $this->userWithPermissions('galleries.update');
+        $this->actingAs($updateUser)
+            ->patchJson("/api/v1/operator/galleries/{$gallery->id}/status", [
+                'is_active' => false,
+            ])
+            ->assertForbidden();
+
+        $statusUser = $this->userWithPermissions('galleries.update_status');
+        $this->actingAs($statusUser)
+            ->patchJson("/api/v1/operator/galleries/{$gallery->id}/status", [
+                'is_active' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'inactive');
     }
 
     public function test_gallery_rejects_non_image_cover_uploads(): void
@@ -201,10 +227,10 @@ class GalleryTest extends TestCase
         Gallery::factory()->for($inactiveCategory)->create([
             'slug' => 'sample-inactive-category-gallery',
         ]);
-        $trashedGallery = Gallery::factory()->for($publicCategory)->create([
-            'slug' => 'sample-trashed-gallery',
+        $inactiveGallery = Gallery::factory()->for($publicCategory)->create([
+            'slug' => 'sample-inactive-gallery',
+            'is_active' => false,
         ]);
-        $trashedGallery->delete();
 
         $categoriesResponse = $this->getJson('/api/v1/galleries/categories');
         $categoriesResponse
@@ -231,7 +257,7 @@ class GalleryTest extends TestCase
 
         $this->getJson("/api/v1/galleries/{$hiddenGallery->slug}")->assertNotFound();
         $this->getJson('/api/v1/galleries/sample-inactive-category-gallery')->assertNotFound();
-        $this->getJson('/api/v1/galleries/sample-trashed-gallery')->assertNotFound();
+        $this->getJson('/api/v1/galleries/sample-inactive-gallery')->assertNotFound();
     }
 
     private function userWithPermissions(string ...$permissions): User

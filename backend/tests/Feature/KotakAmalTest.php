@@ -65,7 +65,7 @@ class KotakAmalTest extends TestCase
         $this->getJson('/api/v1/operator/kotak-amal')->assertOk();
     }
 
-    public function test_operator_can_create_update_delete_and_restore_kotak_amal_with_image(): void
+    public function test_operator_can_create_update_and_toggle_kotak_amal_status_with_image(): void
     {
         config(['media.disk' => 'public']);
         Storage::fake('public');
@@ -106,21 +106,17 @@ class KotakAmalTest extends TestCase
         Storage::disk('public')->assertMissing($oldImagePath);
         Storage::disk('public')->assertExists($newImagePath);
 
-        $this->deleteJson('/api/v1/operator/kotak-amal/'.$campaign->id)->assertOk();
-        $this->assertSoftDeleted('campaigns', ['id' => $campaign->id]);
-
-        $this->postJson('/api/v1/operator/kotak-amal/'.$campaign->id.'/restore')
+        $this->patchJson('/api/v1/operator/kotak-amal/'.$campaign->id.'/status', [
+            'is_active' => false,
+        ])
             ->assertOk()
             ->assertJsonPath('data.status', 'inactive');
-        $this->assertDatabaseHas('campaigns', ['id' => $campaign->id, 'deleted_at' => null]);
     }
 
     public function test_kotak_amal_routes_hide_campaigns_of_other_categories(): void
     {
         $categoryId = Category::query()->where('slug', 'santunan')->value('id');
         $campaign = Campaign::factory()->create(['category_id' => $categoryId]);
-        $trashedCampaign = Campaign::factory()->create(['category_id' => $categoryId]);
-        $trashedCampaign->delete();
         $kotakAmal = Campaign::factory()->create([
             'category_id' => Category::query()->where('slug', 'kotak_amal')->value('id'),
             'name' => 'Sample Kotak Amal Search Target',
@@ -139,8 +135,7 @@ class KotakAmalTest extends TestCase
             ->assertJsonPath('data.0.id', $kotakAmal->id);
         $this->getJson('/api/v1/operator/kotak-amal/'.$campaign->id)->assertNotFound();
         $this->putJson('/api/v1/operator/kotak-amal/'.$campaign->id, $this->payload())->assertNotFound();
-        $this->deleteJson('/api/v1/operator/kotak-amal/'.$campaign->id)->assertNotFound();
-        $this->postJson('/api/v1/operator/kotak-amal/'.$trashedCampaign->id.'/restore')->assertNotFound();
+        $this->deleteJson('/api/v1/operator/kotak-amal/'.$campaign->id)->assertStatus(405);
     }
 
     public function test_kotak_amal_permissions_do_not_grant_general_campaign_access(): void
@@ -151,21 +146,56 @@ class KotakAmalTest extends TestCase
         $this->getJson('/api/v1/operator/kotak-amal')->assertOk();
     }
 
+    public function test_update_status_permission_is_separate_from_update_permission(): void
+    {
+        $campaign = Campaign::factory()->create([
+            'category_id' => Category::query()->where('slug', 'kotak_amal')->value('id'),
+            'is_active' => true,
+        ]);
+
+        Sanctum::actingAs($this->adminWithPermission('kotak_amal.update'));
+        $this->patchJson('/api/v1/operator/kotak-amal/'.$campaign->id.'/status', [
+            'is_active' => false,
+        ])
+            ->assertForbidden();
+
+        Sanctum::actingAs($this->adminWithPermission('kotak_amal.update_status'));
+        $this->patchJson('/api/v1/operator/kotak-amal/'.$campaign->id.'/status', [
+            'is_active' => false,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'inactive');
+    }
+
+    public function test_public_kotak_amal_only_returns_active_mitra(): void
+    {
+        $categoryId = Category::query()->where('slug', 'kotak_amal')->value('id');
+        Campaign::factory()->create([
+            'category_id' => $categoryId,
+            'name' => 'Sample Mitra Aktif',
+            'is_active' => true,
+        ]);
+        Campaign::factory()->create([
+            'category_id' => $categoryId,
+            'name' => 'Sample Mitra Nonaktif',
+            'is_active' => false,
+        ]);
+
+        $this->getJson('/api/v1/kotak-amal')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Sample Mitra Aktif');
+    }
+
     public function test_view_permission_does_not_grant_kotak_amal_mutations(): void
     {
         $campaign = Campaign::factory()->create([
             'category_id' => Category::query()->where('slug', 'kotak_amal')->value('id'),
         ]);
-        $trashedCampaign = Campaign::factory()->create([
-            'category_id' => Category::query()->where('slug', 'kotak_amal')->value('id'),
-        ]);
-        $trashedCampaign->delete();
-
         Sanctum::actingAs($this->adminWithPermission('kotak_amal.view'));
 
         $this->postJson('/api/v1/operator/kotak-amal', $this->payload())->assertForbidden();
         $this->putJson('/api/v1/operator/kotak-amal/'.$campaign->id, $this->payload())->assertForbidden();
-        $this->deleteJson('/api/v1/operator/kotak-amal/'.$campaign->id)->assertForbidden();
-        $this->postJson('/api/v1/operator/kotak-amal/'.$trashedCampaign->id.'/restore')->assertForbidden();
+        $this->patchJson('/api/v1/operator/kotak-amal/'.$campaign->id.'/status', ['is_active' => false])->assertForbidden();
     }
 }

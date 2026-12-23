@@ -96,7 +96,7 @@ class CampaignTest extends TestCase
             ->assertJsonPath('data.0.id', $regularCampaign->id);
 
         $this->getJson('/api/v1/operator/campaigns/'.$kotakAmalCampaign->id)->assertNotFound();
-        $this->deleteJson('/api/v1/operator/campaigns/'.$kotakAmalCampaign->id)->assertNotFound();
+        $this->deleteJson('/api/v1/operator/campaigns/'.$kotakAmalCampaign->id)->assertStatus(405);
         $this->postJson('/api/v1/operator/campaigns', $this->campaignPayload([
             'category_id' => $kotakAmalCategory->id,
         ]))
@@ -342,7 +342,7 @@ class CampaignTest extends TestCase
         )->assertNotFound();
     }
 
-    public function test_campaign_status_featured_soft_delete_and_restore_rules(): void
+    public function test_campaign_status_featured_rules(): void
     {
         $actor = $this->superAdmin();
         $first = Campaign::factory()->create();
@@ -365,14 +365,84 @@ class CampaignTest extends TestCase
             ->assertJsonPath('data.status', 'inactive')
             ->assertJsonPath('data.is_featured', false);
 
-        $this->deleteJson('/api/v1/operator/campaigns/'.$second->id)->assertOk();
-        $this->assertSoftDeleted('campaigns', ['id' => $second->id]);
-        $this->getJson('/api/v1/operator/campaigns?status=trashed')
-            ->assertOk()
-            ->assertJsonPath('data.0.status', 'trashed');
+        $this->deleteJson('/api/v1/operator/campaigns/'.$second->id)
+            ->assertStatus(405);
+        $this->postJson('/api/v1/operator/campaigns/'.$second->id.'/restore')
+            ->assertNotFound();
+    }
 
-        $this->postJson('/api/v1/operator/campaigns/'.$second->id.'/restore')->assertOk();
-        $this->assertDatabaseHas('campaigns', ['id' => $second->id, 'deleted_at' => null]);
+    public function test_campaign_update_permission_is_separate_from_status_permission(): void
+    {
+        $campaign = Campaign::factory()->create(['is_active' => true]);
+
+        Sanctum::actingAs($this->adminWithPermission('campaigns.update'));
+        $this->patchJson('/api/v1/operator/campaigns/'.$campaign->id.'/status', [
+            'is_active' => false,
+        ])->assertForbidden();
+
+        Sanctum::actingAs($this->adminWithPermission('campaigns.update_status'));
+        $this->patchJson('/api/v1/operator/campaigns/'.$campaign->id.'/status', [
+            'is_active' => false,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'inactive');
+    }
+
+    public function test_update_status_permission_does_not_grant_reactivation(): void
+    {
+        $campaign = Campaign::factory()->completed()->create([
+            'completion_reason' => 'target_reached',
+            'is_active' => false,
+            'expires_at' => now()->addMonth(),
+        ]);
+
+        Sanctum::actingAs($this->adminWithPermission('campaigns.update_status'));
+
+        $this->postJson('/api/v1/operator/campaigns/'.$campaign->id.'/reactivate')
+            ->assertForbidden();
+    }
+
+    public function test_reactivate_permission_does_not_grant_active_status_toggle(): void
+    {
+        $campaign = Campaign::factory()->create(['is_active' => true]);
+
+        Sanctum::actingAs($this->adminWithPermission('campaigns.reactivate'));
+
+        $this->patchJson('/api/v1/operator/campaigns/'.$campaign->id.'/status', [
+            'is_active' => false,
+        ])->assertForbidden();
+    }
+
+    public function test_reactivate_permission_can_reactivate_target_reached_campaign(): void
+    {
+        $campaign = Campaign::factory()->completed()->create([
+            'completion_reason' => 'target_reached',
+            'is_active' => false,
+            'expires_at' => now()->addMonth(),
+        ]);
+
+        Sanctum::actingAs($this->adminWithPermission('campaigns.reactivate'));
+
+        $this->postJson('/api/v1/operator/campaigns/'.$campaign->id.'/reactivate')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.completion_reason', null);
+    }
+
+    public function test_reactivate_permission_can_reactivate_expired_campaign(): void
+    {
+        $campaign = Campaign::factory()->completed()->create([
+            'completion_reason' => 'expired',
+            'is_active' => false,
+            'expires_at' => now()->addMonth(),
+        ]);
+
+        Sanctum::actingAs($this->adminWithPermission('campaigns.reactivate'));
+
+        $this->postJson('/api/v1/operator/campaigns/'.$campaign->id.'/reactivate')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.completion_reason', null);
     }
 
     public function test_expired_campaigns_are_completed_and_only_valid_campaigns_can_be_reactivated(): void
@@ -415,38 +485,35 @@ class CampaignTest extends TestCase
     {
         $campaign = Campaign::factory()->create();
         $completed = Campaign::factory()->completed()->create();
-        $trashed = Campaign::factory()->create();
-        $trashed->delete();
 
         Sanctum::actingAs($this->adminWithPermission('campaigns.view'));
 
         $this->postJson('/api/v1/operator/campaigns', $this->campaignPayload())->assertForbidden();
         $this->putJson('/api/v1/operator/campaigns/'.$campaign->id, $this->campaignPayload())->assertForbidden();
-        $this->deleteJson('/api/v1/operator/campaigns/'.$campaign->id)->assertForbidden();
+        $this->deleteJson('/api/v1/operator/campaigns/'.$campaign->id)->assertStatus(405);
         $this->patchJson('/api/v1/operator/campaigns/'.$campaign->id.'/status', ['is_active' => false])->assertForbidden();
         $this->patchJson('/api/v1/operator/campaigns/'.$campaign->id.'/featured', ['is_featured' => true])->assertForbidden();
         $this->postJson('/api/v1/operator/campaigns/'.$completed->id.'/reactivate')->assertForbidden();
-        $this->postJson('/api/v1/operator/campaigns/'.$trashed->id.'/restore')->assertForbidden();
     }
 
-    public function test_campaign_detail_and_restore_return_not_found_for_missing_campaigns(): void
+    public function test_campaign_detail_route_returns_not_found_for_missing_campaigns(): void
     {
         Sanctum::actingAs($this->superAdmin());
-
         $this->getJson('/api/v1/operator/campaigns/999999')->assertNotFound();
-        $this->postJson('/api/v1/operator/campaigns/999999/restore')->assertNotFound();
     }
 
-    public function test_expired_campaign_is_completed_when_restored_from_trash(): void
+    public function test_expired_campaign_is_completed_without_restoring_trash(): void
     {
         $campaign = Campaign::factory()->create([
             'is_active' => true,
             'expires_at' => now()->subDay(),
         ]);
-        $campaign->delete();
         Sanctum::actingAs($this->superAdmin());
 
-        $this->postJson('/api/v1/operator/campaigns/'.$campaign->id.'/restore')
+        $this->artisan('campaigns:complete-expired')->assertSuccessful();
+        $campaign->refresh();
+
+        $this->getJson('/api/v1/operator/campaigns/'.$campaign->id)
             ->assertOk()
             ->assertJsonPath('data.status', 'completed')
             ->assertJsonPath('data.completion_reason', 'expired');

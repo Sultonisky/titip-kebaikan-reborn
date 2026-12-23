@@ -195,8 +195,7 @@ class UserTest extends TestCase
             'galleries.view',
             'galleries.create',
             'galleries.update',
-            'galleries.delete',
-            'galleries.restore',
+            'galleries.update_status',
         ] as $permission) {
             $this->assertContains($permission, $permissions);
         }
@@ -242,7 +241,7 @@ class UserTest extends TestCase
         ])->assertNotFound();
     }
 
-    public function test_user_can_be_soft_deleted_and_restored_without_force_delete(): void
+    public function test_user_delete_and_restore_routes_are_not_available(): void
     {
         $actor = $this->createSuperAdmin();
         $target = User::factory()->create();
@@ -251,22 +250,15 @@ class UserTest extends TestCase
         Sanctum::actingAs($actor);
 
         $this->deleteJson('/api/v1/users/'.$target->id)
-            ->assertOk();
-
-        $this->assertSoftDeleted('users', ['id' => $target->id]);
+            ->assertStatus(405);
 
         $this->postJson('/api/v1/users/'.$target->id.'/restore')
-            ->assertOk();
-
-        $this->assertDatabaseHas('users', [
-            'id' => $target->id,
-            'deleted_at' => null,
-        ]);
+            ->assertNotFound();
     }
 
     public function test_admin_can_deactivate_and_activate_user(): void
     {
-        $actor = $this->createAdminWithPermission('users.update');
+        $actor = $this->createAdminWithPermission('users.update_status');
         $target = User::factory()->create(['is_active' => true]);
         $target->syncRoles([UserRole::USER->value]);
 
@@ -289,9 +281,37 @@ class UserTest extends TestCase
             ->assertJsonPath('data.is_active', true);
     }
 
-    public function test_user_cannot_change_own_account_status(): void
+    public function test_update_permission_does_not_grant_account_status_toggle(): void
     {
         $actor = $this->createAdminWithPermission('users.update');
+        $target = User::factory()->create(['is_active' => true]);
+        $target->syncRoles([UserRole::USER->value]);
+
+        Sanctum::actingAs($actor);
+
+        $this->patchJson('/api/v1/users/'.$target->id.'/status', [
+            'is_active' => false,
+        ])->assertForbidden();
+    }
+
+    public function test_update_status_permission_does_not_grant_user_data_update(): void
+    {
+        $actor = $this->createAdminWithPermission('users.update_status');
+        $target = User::factory()->create(['name' => 'Old Name']);
+        $target->syncRoles([UserRole::USER->value]);
+
+        Sanctum::actingAs($actor);
+
+        $this->putJson('/api/v1/users/'.$target->id, [
+            'name' => 'New Name',
+            'email' => $target->email,
+            'role' => 'user',
+        ])->assertForbidden();
+    }
+
+    public function test_user_cannot_change_own_account_status(): void
+    {
+        $actor = $this->createAdminWithPermission('users.update_status');
 
         Sanctum::actingAs($actor);
 
