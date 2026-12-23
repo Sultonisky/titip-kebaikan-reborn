@@ -21,7 +21,6 @@ class IndexUsersRequest extends FormRequest
     {
         return [
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'trashed' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_by' => ['sometimes', 'string', 'in:number,name,email,created_at,status'],
             'sort_direction' => ['sometimes', 'string', 'in:asc,desc'],
