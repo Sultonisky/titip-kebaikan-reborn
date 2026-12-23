@@ -43,6 +43,10 @@ class RolePermissionSeeder extends Seeder
             'galleries.update',
             'galleries.delete',
             'galleries.restore',
+            'sponsorships.view',
+            'sponsorships.create',
+            'sponsorships.update',
+            'sponsorships.update_status',
             'audit_logs.view',
         ];
 
