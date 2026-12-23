@@ -28,11 +28,7 @@ class CampaignQueryService
                 ->where('slug', '!=', 'kotak_amal'));
         }
 
-        if ($status === 'trashed') {
-            $query->onlyTrashed();
-        } else {
-            $this->applyStatus($query, $status);
-        }
+        $this->applyStatus($query, $status);
 
         $query
             ->when(isset($filters['category_id']), fn (Builder $builder) => $builder->where('category_id', $filters['category_id']))
