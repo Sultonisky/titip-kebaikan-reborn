@@ -103,6 +103,22 @@ describe('groupPermissionCatalog', () => {
     ])
   })
 
+  it('shows LPYA student and SAW permissions in one localized group', () => {
+    const groups = groupPermissionCatalog([
+      'lpya.students.view',
+      'lpya.students.create',
+      'lpya.students.update',
+      'lpya.students.update_status',
+      'lpya.saw.view',
+      'lpya.saw.create',
+      'lpya.saw.update'
+    ])
+
+    expect(groups).toHaveLength(1)
+    expect(groups[0]?.key).toBe('lpya')
+    expect(groups[0]?.label).toBe('LPYA')
+  })
+
   it('groups nested permission namespaces and keeps every catalog entry', () => {
     const groups = groupPermissionCatalog([
       'users.permissions.view',
