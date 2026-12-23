@@ -92,7 +92,7 @@ class UpdateGallery
 
         do {
             $slug = $base.'-'.Str::lower(Str::random(6));
-        } while (Gallery::withTrashed()
+        } while (Gallery::query()
             ->where('slug', $slug)
             ->where('id', '!=', $exceptId)
             ->exists());

@@ -79,7 +79,7 @@ class CreateGallery
 
         do {
             $slug = $base.'-'.Str::lower(Str::random(6));
-        } while (Gallery::withTrashed()->where('slug', $slug)->exists());
+        } while (Gallery::query()->where('slug', $slug)->exists());
 
         return $slug;
     }
