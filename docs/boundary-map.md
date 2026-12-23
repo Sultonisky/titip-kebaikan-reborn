@@ -25,7 +25,7 @@ Not separately deployed microservices. Contexts are code boundaries.
 | Donation   | Donasi records, status, campaign allocation                | `/api/v1/donations/...`            |
 | Donor      | Donatur profiles (PII)                                     | `/api/v1/donors/...`               |
 | Payment    | Midtrans Core API intents, webhooks, settlement facts      | `/api/v1/payments/...` (+ webhooks)|
-| Content    | Public pages, stories, FAQ                                 | `/api/v1/content/...`              |
+| Content    | Public pages, stories, FAQ, sponsorship programs            | `/api/v1/content/...`              |
 | Media      | Upload metadata; binaries in private/object storage        | `/api/v1/media/...`                |
 | Dashboard  | Operator summaries / reporting reads                       | `/api/v1/dashboard/...`            |
 | Audit      | Append-only mutation and authentication events             | `/api/v1/audit-logs/...`           |
@@ -80,7 +80,8 @@ template): [`dashboard-ui.md`](./dashboard-ui.md).
 - Force-delete is disabled; sensitive and historical data is retained.
 - Reborn roles are `super_admin`, `admin`, and `user`; permissions are assigned
   per user, not inherited from role.
-- Kotak Amal is a later Campaign subtype/content feature.
+- Kotak Amal is a Campaign subtype (`kotak_amal`); its dedicated operator CRUD is
+  implemented, while public Kotak Amal pages remain deferred.
 - LPYA is a later PII-sensitive context with permissions and private storage.
 - Qurban is out of scope for now.
 - Payment gateways return **facts**; Laravel Actions decide donation/payment
