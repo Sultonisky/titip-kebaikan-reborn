@@ -29,6 +29,8 @@ class LpyaController extends Controller
 
         $status = $request->string('status')->toString();
         $search = trim($request->string('search')->toString());
+        $sortBy = $request->string('sort_by')->toString();
+        $sortDirection = $request->string('sort_direction')->toString() === 'desc' ? 'desc' : 'asc';
 
         $query = LpyaStudent::query()
             ->with(['reportCards' => fn ($query) => $query->orderByDesc('academic_year')->orderByDesc('semester')])
@@ -40,8 +42,17 @@ class LpyaController extends Controller
                         ->orWhereLike('nis', "%{$search}%")
                         ->orWhereLike('school_name', "%{$search}%");
                 });
-            })
-            ->orderBy('name');
+            });
+
+        match ($sortBy) {
+            'name' => $query->orderBy('name', $sortDirection),
+            'nis' => $query->orderBy('nis', $sortDirection),
+            'jenjang' => $query->orderBy('jenjang', $sortDirection),
+            'school_name' => $query->orderBy('school_name', $sortDirection),
+            'academic_year' => $query->orderBy('academic_year', $sortDirection),
+            'is_active' => $query->orderBy('is_active', $sortDirection),
+            default => $query->orderBy('id', $sortDirection),
+        };
 
         return LpyaStudentResource::collection($query->paginate($request->integer('per_page', 15)));
     }
