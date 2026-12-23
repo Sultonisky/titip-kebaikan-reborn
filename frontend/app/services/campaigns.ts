@@ -91,18 +91,6 @@ export function updateCampaignFeatured(id: number, isFeatured: boolean) {
   }).then(response => response.data)
 }
 
-export function deleteCampaign(id: number) {
-  return apiFetch<{ ok: boolean }>(`/operator/campaigns/${id}`, {
-    method: 'DELETE'
-  })
-}
-
-export function restoreCampaign(id: number) {
-  return apiFetch<ApiResource<CampaignRecord>>(`/operator/campaigns/${id}/restore`, {
-    method: 'POST'
-  }).then(response => response.data)
-}
-
 export function reactivateCampaign(id: number) {
   return apiFetch<ApiResource<CampaignRecord>>(`/operator/campaigns/${id}/reactivate`, {
     method: 'POST'

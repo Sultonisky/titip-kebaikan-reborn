@@ -56,14 +56,9 @@ export function updateKotakAmalPartner(id: number, input: KotakAmalInput) {
   }).then(response => response.data)
 }
 
-export function deleteKotakAmalPartner(id: number) {
-  return apiFetch<{ ok: boolean }>(`/operator/kotak-amal/${id}`, {
-    method: 'DELETE'
-  })
-}
-
-export function restoreKotakAmalPartner(id: number) {
-  return apiFetch<ApiResource<KotakAmalRecord>>(`/operator/kotak-amal/${id}/restore`, {
-    method: 'POST'
+export function updateKotakAmalStatus(id: number, isActive: boolean) {
+  return apiFetch<ApiResource<KotakAmalRecord>>(`/operator/kotak-amal/${id}/status`, {
+    method: 'PATCH',
+    body: { is_active: isActive }
   }).then(response => response.data)
 }

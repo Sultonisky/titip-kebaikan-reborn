@@ -71,21 +71,16 @@ export function updateGallery(id: number, input: GalleryInput) {
   }).then(response => response.data)
 }
 
-export function deleteGallery(id: number) {
-  return apiFetch<{ ok: boolean }>(`/operator/galleries/${id}`, {
-    method: 'DELETE'
-  })
-}
-
 export function deleteGalleryItem(galleryId: number, itemId: number) {
   return apiFetch<{ ok: boolean }>(`/operator/galleries/${galleryId}/items/${itemId}`, {
     method: 'DELETE'
   })
 }
 
-export function restoreGallery(id: number) {
-  return apiFetch<ApiResource<GalleryRecord>>(`/operator/galleries/${id}/restore`, {
-    method: 'POST'
+export function updateGalleryStatus(id: number, isActive: boolean) {
+  return apiFetch<ApiResource<GalleryRecord>>(`/operator/galleries/${id}/status`, {
+    method: 'PATCH',
+    body: { is_active: isActive }
   }).then(response => response.data)
 }
 
