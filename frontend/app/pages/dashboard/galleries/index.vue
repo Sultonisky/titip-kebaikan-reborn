@@ -10,13 +10,12 @@ import type {
 } from '~/types/galleries'
 import {
   createGallery,
-  deleteGallery,
   deleteGalleryItem,
   fetchGalleries,
   fetchGallery,
   fetchGalleryCategories,
-  restoreGallery,
-  updateGallery
+  updateGallery,
+  updateGalleryStatus
 } from '~/services/galleries'
 import { createSortableHeader } from '~/utils/dataTable'
 import { hasUiPermission } from '~/utils/permissions'
@@ -43,16 +42,18 @@ const search = ref('')
 const appliedSearch = ref('')
 const loading = ref(false)
 const saving = ref(false)
-const restoringId = ref<number | null>(null)
+const statusGalleryId = ref<number | null>(null)
 const loadingGalleryId = ref<number | null>(null)
 const formOpen = ref(false)
 const editingGallery = ref<GalleryRecord | null>(null)
 const formError = ref('')
 const confirmOpen = ref(false)
-const confirmType = ref<'gallery' | 'item' | null>(null)
+const confirmType = ref<'item' | null>(null)
 const pendingGallery = ref<GalleryRecord | null>(null)
 const pendingItem = ref<GalleryItem | null>(null)
 const actionSaving = ref(false)
+const statusOpen = ref(false)
+const pendingStatusGallery = ref<GalleryRecord | null>(null)
 const coverFileInput = ref<HTMLInputElement | null>(null)
 const itemsFileInput = ref<HTMLInputElement | null>(null)
 const sort = reactive({
@@ -63,15 +64,13 @@ const sort = reactive({
 const canView = computed(() => hasUiPermission(auth.user, 'galleries.view'))
 const canCreate = computed(() => hasUiPermission(auth.user, 'galleries.create'))
 const canUpdate = computed(() => hasUiPermission(auth.user, 'galleries.update'))
-const canDelete = computed(() => hasUiPermission(auth.user, 'galleries.delete'))
-const canRestore = computed(() => hasUiPermission(auth.user, 'galleries.restore'))
-const isTrashed = computed(() => activeStatus.value === 'trashed')
+const canUpdateStatus = computed(() => hasUiPermission(auth.user, 'galleries.update_status'))
 const hasActiveFilters = computed(() => Boolean(search.value.trim()) || Boolean(appliedSearch.value) || activeStatus.value !== 'active')
 
 const statusTabs: TabsItem[] = [
   { label: 'Aktif', value: 'active', icon: 'i-lucide-circle-check' },
-  { label: 'Semua', value: 'all', icon: 'i-lucide-layers' },
-  { label: 'Terhapus', value: 'trashed', icon: 'i-lucide-archive' }
+  { label: 'Nonaktif', value: 'inactive', icon: 'i-lucide-circle-minus' },
+  { label: 'Semua', value: 'all', icon: 'i-lucide-layers' }
 ]
 
 const { sorting } = useDataTableSort(sort, () => {
@@ -107,6 +106,10 @@ const columns = computed<TableColumn<GalleryRecord>[]>(() => [
     header: ({ column }) => createSortableHeader(column, 'Tanggal')
   },
   {
+    accessorKey: 'status',
+    header: ({ column }) => createSortableHeader(column, 'Status')
+  },
+  {
     id: 'actions',
     header: 'Aksi',
     enableSorting: false,
@@ -140,15 +143,11 @@ const dateFormatter = new Intl.DateTimeFormat('id-ID', {
   dateStyle: 'medium',
   timeZone: 'Asia/Jakarta'
 })
-const confirmTitle = computed(() => confirmType.value === 'item' ? 'Hapus foto tambahan' : 'Hapus galeri')
+const confirmTitle = computed(() => 'Hapus foto tambahan')
 const confirmDescription = computed(() => {
-  if (confirmType.value === 'item') {
-    return `Hapus foto tambahan dari “${pendingGallery.value?.title ?? 'galeri ini'}”? File foto akan dihapus permanen.`
-  }
-
-  return `Pindahkan “${pendingGallery.value?.title ?? 'galeri ini'}” ke daftar terhapus? Galeri dan medianya dapat dipulihkan.`
+  return `Hapus foto tambahan dari “${pendingGallery.value?.title ?? 'galeri ini'}”? File foto akan dihapus permanen.`
 })
-const confirmButtonLabel = computed(() => confirmType.value === 'item' ? 'Hapus foto' : 'Hapus galeri')
+const confirmButtonLabel = computed(() => 'Hapus foto')
 
 function getErrorStatus(error: unknown): number | undefined {
   if (typeof error !== 'object' || error === null) return undefined
@@ -272,13 +271,6 @@ async function openEditForm(gallery: GalleryRecord): Promise<void> {
   }
 }
 
-function openDeleteConfirmation(gallery: GalleryRecord): void {
-  confirmType.value = 'gallery'
-  pendingGallery.value = gallery
-  pendingItem.value = null
-  confirmOpen.value = true
-}
-
 function openDeleteItemConfirmation(gallery: GalleryRecord, item: GalleryItem): void {
   confirmType.value = 'item'
   pendingGallery.value = gallery
@@ -341,19 +333,12 @@ async function performConfirmedDelete(): Promise<void> {
         ? { ...currentGallery, items_count: items.length }
         : currentGallery)
       toast.add({ title: 'Foto dihapus dari galeri', color: 'success' })
-    } else {
-      await deleteGallery(gallery.id)
-      toast.add({ title: 'Galeri dipindahkan ke terhapus', color: 'success' })
     }
 
     confirmOpen.value = false
     confirmType.value = null
     pendingGallery.value = null
     pendingItem.value = null
-    if (action === 'gallery') {
-      if (galleries.value.length === 1 && currentPage.value > 1) currentPage.value -= 1
-      await loadGalleries()
-    }
   } catch (error: unknown) {
     toast.add({
       title: action === 'item' ? 'Gagal menghapus foto' : 'Gagal menghapus galeri',
@@ -365,21 +350,35 @@ async function performConfirmedDelete(): Promise<void> {
   }
 }
 
-async function restore(gallery: GalleryRecord): Promise<void> {
-  restoringId.value = gallery.id
+function confirmStatusChange(gallery: GalleryRecord): void {
+  pendingStatusGallery.value = gallery
+  statusOpen.value = true
+}
+
+async function doStatusChange(): Promise<void> {
+  const gallery = pendingStatusGallery.value
+  if (!gallery) return
+
+  statusGalleryId.value = gallery.id
   try {
-    await restoreGallery(gallery.id)
-    toast.add({ title: 'Galeri dipulihkan', color: 'success' })
-    if (galleries.value.length === 1 && currentPage.value > 1) currentPage.value -= 1
+    const nextActive = !gallery.is_active
+    await updateGalleryStatus(gallery.id, nextActive)
+    toast.add({
+      title: nextActive ? 'Galeri diaktifkan' : 'Galeri dinonaktifkan',
+      description: `${gallery.title} sekarang ${nextActive ? 'Aktif' : 'Nonaktif'}.`,
+      color: 'success'
+    })
+    statusOpen.value = false
+    pendingStatusGallery.value = null
     await loadGalleries()
   } catch (error: unknown) {
     toast.add({
-      title: 'Gagal memulihkan galeri',
+      title: 'Gagal mengubah status galeri',
       description: getErrorMessage(error, 'Silakan coba lagi.'),
       color: 'error'
     })
   } finally {
-    restoringId.value = null
+    statusGalleryId.value = null
   }
 }
 
@@ -396,7 +395,7 @@ watch(search, () => {
 })
 
 async function onStatusChange(value: string | number): Promise<void> {
-  if (['active', 'all', 'trashed'].includes(String(value))) {
+  if (['active', 'inactive', 'all'].includes(String(value))) {
     activeStatus.value = String(value) as GalleryStatus
   }
   currentPage.value = 1
@@ -532,53 +531,43 @@ onMounted(() => {
           <template #date-cell="{ row }">
             <span class="whitespace-nowrap text-muted">{{ formatDate(row.original.date) }}</span>
           </template>
+          <template #status-cell="{ row }">
+            <UBadge
+              :color="row.original.is_active ? 'success' : 'warning'"
+              variant="subtle"
+              :label="row.original.is_active ? 'Aktif' : 'Nonaktif'"
+            />
+          </template>
           <template #actions-cell="{ row }">
             <div class="flex justify-center gap-1">
-              <template v-if="isTrashed">
-                <UTooltip
-                  v-if="canRestore"
-                  text="Pulihkan galeri"
-                >
-                  <UButton
-                    icon="i-lucide-undo-2"
-                    color="success"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Pulihkan ${row.original.title}`"
-                    :loading="restoringId === row.original.id"
-                    @click="restore(row.original)"
-                  />
-                </UTooltip>
-              </template>
-              <template v-else>
-                <UTooltip
-                  v-if="canUpdate"
-                  text="Ubah galeri"
-                >
-                  <UButton
-                    icon="i-lucide-pencil"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Ubah ${row.original.title}`"
-                    :loading="loadingGalleryId === row.original.id"
-                    @click="openEditForm(row.original)"
-                  />
-                </UTooltip>
-                <UTooltip
-                  v-if="canDelete"
-                  text="Hapus galeri"
-                >
-                  <UButton
-                    icon="i-lucide-archive"
-                    color="error"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Hapus ${row.original.title}`"
-                    @click="openDeleteConfirmation(row.original)"
-                  />
-                </UTooltip>
-              </template>
+              <UTooltip
+                v-if="canUpdate"
+                text="Ubah galeri"
+              >
+                <UButton
+                  icon="i-lucide-pencil"
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`Ubah ${row.original.title}`"
+                  :loading="loadingGalleryId === row.original.id"
+                  @click="openEditForm(row.original)"
+                />
+              </UTooltip>
+              <UTooltip
+                v-if="canUpdateStatus"
+                :text="row.original.is_active ? 'Nonaktifkan galeri' : 'Aktifkan galeri'"
+              >
+                <UButton
+                  :icon="row.original.is_active ? 'i-lucide-circle-pause' : 'i-lucide-circle-play'"
+                  :color="row.original.is_active ? 'warning' : 'success'"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`${row.original.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${row.original.title}`"
+                  :loading="statusGalleryId === row.original.id"
+                  @click="confirmStatusChange(row.original)"
+                />
+              </UTooltip>
             </div>
           </template>
         </UTable>
@@ -790,6 +779,40 @@ onMounted(() => {
             />
           </div>
         </form>
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="statusOpen"
+      :title="pendingStatusGallery?.is_active ? 'Nonaktifkan galeri' : 'Aktifkan galeri'"
+      :ui="{ footer: 'justify-end' }"
+    >
+      <template #body>
+        <p class="text-muted">
+          {{ pendingStatusGallery?.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+          <span class="font-medium text-highlighted">{{ pendingStatusGallery?.title }}</span>?
+          {{ pendingStatusGallery?.is_active
+            ? 'Galeri tidak akan tampil di halaman publik.'
+            : 'Galeri akan tampil kembali di halaman publik.' }}
+        </p>
+      </template>
+      <template #footer>
+        <UButton
+          color="neutral"
+          variant="ghost"
+          label="Batal"
+          type="button"
+          :disabled="statusGalleryId !== null"
+          @click="statusOpen = false"
+        />
+        <UButton
+          :color="pendingStatusGallery?.is_active ? 'warning' : 'success'"
+          :icon="pendingStatusGallery?.is_active ? 'i-lucide-circle-pause' : 'i-lucide-circle-play'"
+          :label="pendingStatusGallery?.is_active ? 'Nonaktifkan' : 'Aktifkan'"
+          type="button"
+          :loading="statusGalleryId !== null"
+          @click="doStatusChange"
+        />
       </template>
     </UModal>
 
