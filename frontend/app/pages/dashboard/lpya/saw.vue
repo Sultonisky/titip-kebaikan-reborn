@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { TableColumn } from '@nuxt/ui'
+import type { TableColumn, TabsItem } from '@nuxt/ui'
 import type { LpyaManualRow, SawRow } from '~/types/lpya'
+import { createSortableHeader } from '~/utils/dataTable'
 import {
   createLpyaManual,
   fetchLpyaSaw,
@@ -16,14 +17,31 @@ useSeoMeta({
 const auth = useAuthStore()
 const toast = useToast()
 const sawRows = ref<SawRow[]>([])
+const filteredRows = ref<SawRow[]>([])
+const page = ref(1)
+const perPage = ref(15)
+const lastPage = ref(1)
+const total = ref(0)
 const loading = ref(false)
 const saving = ref(false)
 const manualOpen = ref(false)
+const formulaOpen = ref(false)
 const formError = ref('')
 const academicYear = ref(currentAcademicYear())
 const semester = ref(1)
 const manualYear = ref(currentAcademicYear())
 const manualSemester = ref(1)
+const sort = reactive({
+  sort_by: 'ranking',
+  sort_direction: 'asc' as 'asc' | 'desc'
+})
+const activeFilter = ref<'all' | 'top10' | 'bottom10'>('all')
+
+const filterTabs: TabsItem[] = [
+  { label: 'Semua', value: 'all', icon: 'i-lucide-layers' },
+  { label: 'Top 10', value: 'top10', icon: 'i-lucide-trophy' },
+  { label: 'Bottom 10', value: 'bottom10', icon: 'i-lucide-arrow-down-narrow-wide' }
+]
 
 const canView = computed(() => hasUiPermission(auth.user, 'lpya.saw.view'))
 const canCreate = computed(() => hasUiPermission(auth.user, 'lpya.saw.create'))
@@ -64,15 +82,22 @@ function emptyRow(): LpyaManualRow {
 const manualRows = ref<LpyaManualRow[]>([emptyRow()])
 
 const columns = computed<TableColumn<SawRow>[]>(() => [
-  { accessorKey: 'ranking', header: 'Rank' },
-  { accessorKey: 'name', header: 'Nama Murid' },
-  { accessorKey: 'jenjang', header: 'Jenjang' },
-  { accessorKey: 'avg_score', header: 'Rata-rata' },
-  { accessorKey: 'ekskul_count', header: 'Ekskul' },
-  { accessorKey: 'attendance_count', header: 'Hadir' },
-  { accessorKey: 'parent_income', header: 'Penghasilan Ortu' },
-  { accessorKey: 'w', header: 'W' },
-  { accessorKey: 'final_score', header: 'Nilai Akhir' }
+  {
+    id: 'number',
+    accessorFn: row => row.ranking,
+    header: ({ column }) => createSortableHeader(column, 'No.'),
+    enableHiding: false,
+    meta: { class: { th: 'w-14 text-center', td: 'text-center text-muted' } }
+  },
+  { accessorKey: 'ranking', header: ({ column }) => createSortableHeader(column, 'Rank') },
+  { accessorKey: 'name', header: ({ column }) => createSortableHeader(column, 'Nama Murid') },
+  { accessorKey: 'jenjang', header: ({ column }) => createSortableHeader(column, 'Jenjang') },
+  { accessorKey: 'avg_score', header: ({ column }) => createSortableHeader(column, 'Rata-rata') },
+  { accessorKey: 'ekskul_count', header: ({ column }) => createSortableHeader(column, 'Ekskul') },
+  { accessorKey: 'attendance_count', header: ({ column }) => createSortableHeader(column, 'Hadir') },
+  { accessorKey: 'parent_income', header: ({ column }) => createSortableHeader(column, 'Penghasilan Ortu') },
+  { accessorKey: 'w', header: ({ column }) => createSortableHeader(column, 'W') },
+  { accessorKey: 'final_score', header: ({ column }) => createSortableHeader(column, 'Nilai Akhir') }
 ])
 
 async function loadSaw(): Promise<void> {
@@ -84,9 +109,57 @@ async function loadSaw(): Promise<void> {
       semester: semester.value
     })
     sawRows.value = response.rows
+    applySawFilter()
   } finally {
     loading.value = false
   }
+}
+
+const { sorting } = useDataTableSort(sort, () => {
+  page.value = 1
+  applySawFilter()
+})
+
+function applySawFilter(): void {
+  let rows = [...sawRows.value]
+
+  if (activeFilter.value === 'top10') {
+    rows = [...rows].sort((a, b) => a.ranking - b.ranking).slice(0, 10)
+  } else if (activeFilter.value === 'bottom10') {
+    rows = [...rows].sort((a, b) => b.ranking - a.ranking).slice(0, 10)
+  }
+
+  const direction = sort.sort_direction
+  const key = sort.sort_by === 'number' ? 'ranking' : sort.sort_by
+
+  rows.sort((a, b) => {
+    const first = a[key as keyof SawRow]
+    const second = b[key as keyof SawRow]
+    const comparison = typeof first === 'string' && typeof second === 'string'
+      ? first.localeCompare(second)
+      : Number(first) - Number(second)
+    return direction === 'asc' ? comparison : -comparison
+  })
+
+  total.value = rows.length
+  lastPage.value = Math.max(1, Math.ceil(rows.length / perPage.value))
+  page.value = Math.min(page.value, lastPage.value)
+  const start = (page.value - 1) * perPage.value
+  filteredRows.value = rows.slice(start, start + perPage.value)
+}
+
+async function onFilterChange(value: string | number): Promise<void> {
+  if (value === 'all' || value === 'top10' || value === 'bottom10') {
+    activeFilter.value = value
+  }
+  page.value = 1
+  applySawFilter()
+}
+
+async function onPageChange(nextPage: number): Promise<void> {
+  if (nextPage === page.value) return
+  page.value = nextPage
+  applySawFilter()
 }
 
 async function submitManual(): Promise<void> {
@@ -135,14 +208,26 @@ onMounted(() => {
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold text-highlighted">
-          Perhitungan SAW LPYA
-        </h1>
         <p class="text-muted">
-          C1–C5, normalisasi, preferensi, dan ranking.
+          C1–C5, normalisasi, preferensi, dan ranking ·
+          <span class="font-semibold text-highlighted">{{ total }} murid</span>
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <UTooltip text="Lihat bobot dan formula SAW">
+          <button
+            type="button"
+            class="grid place-items-center rounded-md bg-elevated text-highlighted ring-1 ring-default transition-colors hover:bg-accented"
+            aria-label="Lihat bobot dan formula SAW"
+            @click="formulaOpen = true"
+          >
+            <UIcon
+              name="i-lucide-info"
+              class="size-5"
+              aria-hidden="true"
+            />
+          </button>
+        </UTooltip>
         <UInput
           v-model="academicYear"
           class="w-40"
@@ -173,29 +258,204 @@ onMounted(() => {
       </div>
     </div>
 
-    <UAlert
-      title="Bobot SAW"
-      description="C1 35% · C2 15% · C3 15% · C4 25% · C5 10%"
-      color="neutral"
+    <UTabs
+      :model-value="activeFilter"
+      :items="filterTabs"
+      :content="false"
+      aria-label="Filter ranking SAW"
+      @update:model-value="onFilterChange"
     />
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
-      <UTable
-        :data="sawRows"
-        :columns="columns"
-        :loading="loading"
+      <DashboardTableSkeleton
+        v-if="loading"
+        :columns="10"
+      />
+      <div
+        v-else
+        class="overflow-x-auto"
       >
-        <template #parent_income-cell="{ row }">
-          {{ new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(row.original.parent_income) }}
-        </template>
-        <template #w-cell="{ row }">
-          {{ row.original.w.toFixed(4) }}
-        </template>
-        <template #final_score-cell="{ row }">
-          <span class="font-semibold text-success">{{ row.original.final_score.toFixed(2) }}</span>
-        </template>
-      </UTable>
+        <UTable
+          v-model:sorting="sorting"
+          :data="filteredRows"
+          :columns="columns"
+          manual-sorting
+        >
+          <template #empty>
+            <DashboardEmpty
+              icon="i-lucide-calculator"
+              title="Tidak ada perhitungan SAW"
+              description="Coba ubah tahun ajaran/semester atau input data SAW."
+            />
+          </template>
+          <template #number-cell="{ row }">
+            {{ (page - 1) * perPage + row.index + 1 }}
+          </template>
+          <template #parent_income-cell="{ row }">
+            {{ new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(row.original.parent_income) }}
+          </template>
+          <template #w-cell="{ row }">
+            {{ row.original.w.toFixed(4) }}
+          </template>
+          <template #final_score-cell="{ row }">
+            <span class="font-semibold text-success">{{ row.original.final_score.toFixed(2) }}</span>
+          </template>
+        </UTable>
+      </div>
     </UCard>
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-muted">
+        Menampilkan
+        <span class="font-medium text-default">
+          {{ total === 0 ? 0 : (page - 1) * perPage + 1 }}–{{ Math.min(page * perPage, total) }}
+        </span>
+        dari
+        <span class="font-medium text-default">{{ total }}</span>
+      </p>
+      <UPagination
+        v-if="lastPage > 1"
+        :page="page"
+        :total="total"
+        :items-per-page="perPage"
+        :sibling-count="1"
+        show-edges
+        @update:page="onPageChange"
+      />
+    </div>
+
+    <UModal
+      v-model:open="formulaOpen"
+      title="Bobot & Formula SAW"
+      :ui="{ content: 'sm:max-w-4xl', footer: 'justify-end' }"
+    >
+      <template #body>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="border-b border-default text-left text-muted">
+              <tr>
+                <th class="px-3 py-2">
+                  Kode
+                </th>
+                <th class="px-3 py-2">
+                  Kriteria
+                </th>
+                <th class="px-3 py-2">
+                  Jenis
+                </th>
+                <th class="px-3 py-2">
+                  Bobot
+                </th>
+                <th class="px-3 py-2">
+                  Konversi nilai
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-default">
+                <td class="px-3 py-2 font-semibold">
+                  C1
+                </td>
+                <td class="px-3 py-2">
+                  Rata-rata Nilai Rapor
+                </td>
+                <td class="px-3 py-2">
+                  Benefit
+                </td>
+                <td class="px-3 py-2">
+                  35% (0,35)
+                </td>
+                <td class="px-3 py-2">
+                  ≤60 = 1; 61–70 = 2; 71–80 = 3; 81–90 = 4; &gt;90 = 5
+                </td>
+              </tr>
+              <tr class="border-b border-default">
+                <td class="px-3 py-2 font-semibold">
+                  C2
+                </td>
+                <td class="px-3 py-2">
+                  Jumlah Ekstrakurikuler
+                </td>
+                <td class="px-3 py-2">
+                  Benefit
+                </td>
+                <td class="px-3 py-2">
+                  15% (0,15)
+                </td>
+                <td class="px-3 py-2">
+                  0 = 1; 1 = 2; 2 = 3; ≥3 = 4
+                </td>
+              </tr>
+              <tr class="border-b border-default">
+                <td class="px-3 py-2 font-semibold">
+                  C3
+                </td>
+                <td class="px-3 py-2">
+                  Kehadiran Bimbingan Belajar
+                </td>
+                <td class="px-3 py-2">
+                  Benefit
+                </td>
+                <td class="px-3 py-2">
+                  15% (0,15)
+                </td>
+                <td class="px-3 py-2">
+                  ≤4 = 1; 5–8 = 2; 9–12 = 3; ≥13 = 4
+                </td>
+              </tr>
+              <tr class="border-b border-default">
+                <td class="px-3 py-2 font-semibold">
+                  C4
+                </td>
+                <td class="px-3 py-2">
+                  Penghasilan Orang Tua
+                </td>
+                <td class="px-3 py-2">
+                  Cost
+                </td>
+                <td class="px-3 py-2">
+                  25% (0,25)
+                </td>
+                <td class="px-3 py-2">
+                  &lt;500rb = 1; 500rb–1,49jt = 2; 1,5jt–2,49jt = 3; 2,5jt–3,49jt = 4; ≥3,5jt = 5
+                </td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2 font-semibold">
+                  C5
+                </td>
+                <td class="px-3 py-2">
+                  Jenjang
+                </td>
+                <td class="px-3 py-2">
+                  Benefit
+                </td>
+                <td class="px-3 py-2">
+                  10% (0,10)
+                </td>
+                <td class="px-3 py-2">
+                  SD = 1; SMP = 2; SMA = 3
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-4 space-y-2 text-sm text-muted">
+          <p>Ranking dihitung per tahun ajaran dan semester.</p>
+          <p>Normalisasi benefit: <code>C / MAX(C)</code></p>
+          <p>Normalisasi cost C4: <code>MIN(C4) / C4</code></p>
+          <p>Nilai akhir: <code>(N_C1×0,35 + N_C2×0,15 + N_C3×0,15 + N_C4×0,25 + N_C5×0,10) × 100</code></p>
+        </div>
+      </template>
+      <template #footer>
+        <UButton
+          label="Tutup"
+          color="neutral"
+          variant="ghost"
+          @click="formulaOpen = false"
+        />
+      </template>
+    </UModal>
 
     <UModal
       v-model:open="manualOpen"

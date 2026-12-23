@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import type { TableColumn } from '@nuxt/ui'
+import type { TableColumn, TabsItem } from '@nuxt/ui'
+import { useDebounceFn } from '@vueuse/core'
 import type { LpyaStudent } from '~/types/lpya'
+import { createSortableHeader } from '~/utils/dataTable'
+import { tableRowNumber } from '~/utils/tableRowNumber'
 import {
   fetchLpyaStudents,
   updateLpyaStudent,
@@ -15,6 +18,7 @@ const toast = useToast()
 const students = ref<LpyaStudent[]>([])
 const status = ref<'active' | 'inactive' | 'all'>('active')
 const search = ref('')
+const appliedSearch = ref('')
 const page = ref(1)
 const perPage = ref(15)
 const lastPage = ref(1)
@@ -27,6 +31,37 @@ const statusOpen = ref(false)
 const editingStudent = ref<LpyaStudent | null>(null)
 const pendingStatusStudent = ref<LpyaStudent | null>(null)
 const formError = ref('')
+const sort = reactive({
+  sort_by: 'number',
+  sort_direction: 'asc' as 'asc' | 'desc'
+})
+
+const statusTabs: TabsItem[] = [
+  { label: 'Aktif', value: 'active', icon: 'i-lucide-circle-check' },
+  { label: 'Nonaktif', value: 'inactive', icon: 'i-lucide-circle-minus' },
+  { label: 'Semua', value: 'all', icon: 'i-lucide-layers' }
+]
+
+const hasActiveFilters = computed(() =>
+  Boolean(search.value.trim())
+  || Boolean(appliedSearch.value)
+  || status.value !== 'active'
+)
+
+const headerCountText = computed(() => `${total.value} murid`)
+
+const rangeStart = computed(() =>
+  total.value === 0 ? 0 : (page.value - 1) * perPage.value + 1
+)
+
+const rangeEnd = computed(() =>
+  total.value === 0 ? 0 : Math.min(page.value * perPage.value, total.value)
+)
+
+const { sorting } = useDataTableSort(sort, () => {
+  page.value = 1
+  void loadStudents()
+})
 
 const canView = computed(() => hasUiPermission(auth.user, 'lpya.students.view'))
 const canUpdate = computed(() => hasUiPermission(auth.user, 'lpya.students.update'))
@@ -44,13 +79,39 @@ const form = reactive({
 })
 
 const columns = computed<TableColumn<LpyaStudent>[]>(() => [
-  { accessorKey: 'name', header: 'Nama Murid' },
+  {
+    id: 'number',
+    accessorFn: row => row.id,
+    header: ({ column }) => createSortableHeader(column, 'No.'),
+    enableSorting: true,
+    enableHiding: false,
+    meta: { class: { th: 'w-14 text-center', td: 'text-center text-muted' } }
+  },
+  {
+    accessorKey: 'name',
+    header: ({ column }) => createSortableHeader(column, 'Nama Murid')
+  },
   { accessorKey: 'gender', header: 'Gender', enableSorting: false },
-  { accessorKey: 'nis', header: 'NIS', enableSorting: false },
-  { accessorKey: 'jenjang', header: 'Jenjang', enableSorting: false },
-  { accessorKey: 'school_name', header: 'Sekolah', enableSorting: false },
-  { accessorKey: 'academic_year', header: 'Tahun Ajaran', enableSorting: false },
-  { accessorKey: 'is_active', header: 'Status', enableSorting: false },
+  {
+    accessorKey: 'nis',
+    header: ({ column }) => createSortableHeader(column, 'NIS')
+  },
+  {
+    accessorKey: 'jenjang',
+    header: ({ column }) => createSortableHeader(column, 'Jenjang')
+  },
+  {
+    accessorKey: 'school_name',
+    header: ({ column }) => createSortableHeader(column, 'Sekolah')
+  },
+  {
+    accessorKey: 'academic_year',
+    header: ({ column }) => createSortableHeader(column, 'Tahun Ajaran')
+  },
+  {
+    accessorKey: 'is_active',
+    header: ({ column }) => createSortableHeader(column, 'Status')
+  },
   { id: 'actions', header: 'Aksi', enableSorting: false }
 ])
 
@@ -62,7 +123,9 @@ async function loadStudents(): Promise<void> {
       page: page.value,
       per_page: perPage.value,
       status: status.value,
-      search: search.value.trim() || undefined
+      search: appliedSearch.value || undefined,
+      sort_by: sort.sort_by,
+      sort_direction: sort.sort_direction
     })
     students.value = response.data
     page.value = response.meta.current_page
@@ -129,10 +192,42 @@ async function submitStatus(): Promise<void> {
   }
 }
 
-watch(search, () => {
+const applySearch = useDebounceFn(async () => {
+  const next = search.value.trim()
+  if (next === appliedSearch.value) return
+
+  appliedSearch.value = next
   page.value = 1
-  void loadStudents()
+  await loadStudents()
+}, 300)
+
+watch(search, () => {
+  void applySearch()
 })
+
+async function onStatusChange(value: string | number): Promise<void> {
+  if (value === 'active' || value === 'inactive' || value === 'all') {
+    status.value = value
+  } else {
+    status.value = 'active'
+  }
+  page.value = 1
+  await loadStudents()
+}
+
+async function resetFilters(): Promise<void> {
+  search.value = ''
+  appliedSearch.value = ''
+  status.value = 'active'
+  page.value = 1
+  await loadStudents()
+}
+
+async function onPageChange(nextPage: number): Promise<void> {
+  if (nextPage === page.value) return
+  page.value = nextPage
+  await loadStudents()
+}
 
 onMounted(() => {
   void loadStudents()
@@ -146,11 +241,9 @@ onMounted(() => {
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold text-highlighted">
-          Data Murid LPYA
-        </h1>
         <p class="text-muted">
-          Kelola profil dan status murid.
+          Kelola profil dan status murid ·
+          <span class="font-semibold text-highlighted">{{ headerCountText }}</span>
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -160,88 +253,125 @@ onMounted(() => {
           placeholder="Cari nama, NIS, atau sekolah..."
           class="w-full sm:w-72"
         />
-        <USelect
-          v-model="status"
-          :items="[
-            { label: 'Aktif', value: 'active' },
-            { label: 'Nonaktif', value: 'inactive' },
-            { label: 'Semua', value: 'all' }
-          ]"
-          class="w-36"
-          @change="page = 1; void loadStudents()"
+        <DashboardFilterResetButton
+          :disabled="!hasActiveFilters"
+          @click="resetFilters"
         />
       </div>
     </div>
 
+    <UTabs
+      :model-value="status"
+      :items="statusTabs"
+      :content="false"
+      aria-label="Filter murid LPYA berdasarkan status"
+      @update:model-value="onStatusChange"
+    />
+
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
-      <UTable
-        :data="students"
-        :columns="columns"
-        :loading="loading"
+      <DashboardTableSkeleton
+        v-if="loading"
+        :columns="9"
+      />
+      <div
+        v-else
+        class="overflow-x-auto"
       >
-        <template #name-cell="{ row }">
-          <span class="font-medium text-highlighted">{{ row.original.name }}</span>
-        </template>
-        <template #gender-cell="{ row }">
-          {{ row.original.gender === 'L' ? 'Laki-laki' : 'Perempuan' }}
-        </template>
-        <template #nis-cell="{ row }">
-          {{ row.original.nis || '—' }}
-        </template>
-        <template #jenjang-cell="{ row }">
-          {{ row.original.jenjang }} Kelas {{ row.original.kelas }}
-        </template>
-        <template #school_name-cell="{ row }">
-          {{ row.original.school_name || '—' }}
-        </template>
-        <template #is_active-cell="{ row }">
-          <UBadge
-            :color="row.original.is_active ? 'success' : 'warning'"
-            variant="subtle"
-            :label="row.original.is_active ? 'Aktif' : 'Nonaktif'"
-          />
-        </template>
-        <template #actions-cell="{ row }">
-          <div class="flex justify-center gap-1">
-            <UTooltip
-              v-if="canUpdate"
-              text="Ubah murid"
-            >
-              <UButton
-                icon="i-lucide-pencil"
-                color="neutral"
-                variant="ghost"
-                size="xs"
-                :aria-label="`Ubah ${row.original.name}`"
-                @click="openEdit(row.original)"
-              />
-            </UTooltip>
-            <UTooltip
-              v-if="canUpdateStatus"
-              :text="row.original.is_active ? 'Nonaktifkan murid' : 'Aktifkan murid'"
-            >
-              <UButton
-                :icon="row.original.is_active ? 'i-lucide-user-round-x' : 'i-lucide-user-round-check'"
-                :color="row.original.is_active ? 'warning' : 'success'"
-                variant="ghost"
-                size="xs"
-                :aria-label="`${row.original.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${row.original.name}`"
-                :loading="statusSavingId === row.original.id"
-                @click="confirmStatus(row.original)"
-              />
-            </UTooltip>
-          </div>
-        </template>
-      </UTable>
+        <UTable
+          v-model:sorting="sorting"
+          :data="students"
+          :columns="columns"
+          manual-sorting
+        >
+          <template #empty>
+            <DashboardEmpty
+              icon="i-lucide-graduation-cap"
+              title="Tidak ada murid LPYA"
+              description="Coba ubah pencarian atau filter status."
+            />
+          </template>
+          <template #number-cell="{ row }">
+            {{ tableRowNumber({
+              index: row.index,
+              page,
+              perPage,
+              total,
+              sortBy: sort.sort_by,
+              sortDirection: sort.sort_direction
+            }) }}
+          </template>
+          <template #name-cell="{ row }">
+            <span class="font-medium text-highlighted">{{ row.original.name }}</span>
+          </template>
+          <template #gender-cell="{ row }">
+            {{ row.original.gender === 'L' ? 'Laki-laki' : 'Perempuan' }}
+          </template>
+          <template #nis-cell="{ row }">
+            {{ row.original.nis || '—' }}
+          </template>
+          <template #jenjang-cell="{ row }">
+            {{ row.original.jenjang }} Kelas {{ row.original.kelas }}
+          </template>
+          <template #school_name-cell="{ row }">
+            {{ row.original.school_name || '—' }}
+          </template>
+          <template #is_active-cell="{ row }">
+            <UBadge
+              :color="row.original.is_active ? 'success' : 'warning'"
+              variant="subtle"
+              :label="row.original.is_active ? 'Aktif' : 'Nonaktif'"
+            />
+          </template>
+          <template #actions-cell="{ row }">
+            <div class="flex justify-center gap-1">
+              <UTooltip
+                v-if="canUpdate"
+                text="Ubah murid"
+              >
+                <UButton
+                  icon="i-lucide-pencil"
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`Ubah ${row.original.name}`"
+                  @click="openEdit(row.original)"
+                />
+              </UTooltip>
+              <UTooltip
+                v-if="canUpdateStatus"
+                :text="row.original.is_active ? 'Nonaktifkan murid' : 'Aktifkan murid'"
+              >
+                <UButton
+                  :icon="row.original.is_active ? 'i-lucide-user-round-x' : 'i-lucide-user-round-check'"
+                  :color="row.original.is_active ? 'warning' : 'success'"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`${row.original.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${row.original.name}`"
+                  :loading="statusSavingId === row.original.id"
+                  @click="confirmStatus(row.original)"
+                />
+              </UTooltip>
+            </div>
+          </template>
+        </UTable>
+      </div>
     </UCard>
 
-    <UPagination
-      v-if="lastPage > 1"
-      v-model:page="page"
-      :total="total"
-      :items-per-page="perPage"
-      @update:page="loadStudents"
-    />
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-muted">
+        Menampilkan <span class="font-medium text-default">{{ rangeStart }}–{{ rangeEnd }}</span>
+        dari <span class="font-medium text-default">{{ total }}</span>
+      </p>
+      <UPagination
+        v-if="lastPage > 1"
+        :page="page"
+        :total="total"
+        :items-per-page="perPage"
+        :sibling-count="1"
+        show-edges
+        @update:page="onPageChange"
+      />
+    </div>
 
     <UModal
       v-model:open="editOpen"
