@@ -24,6 +24,8 @@ class GalleryResource extends JsonResource
             'type' => $this->type,
             'video_url' => $this->video_url,
             'description' => $this->description,
+            'status' => $this->is_active ? 'active' : 'inactive',
+            'is_active' => $this->is_active,
             'cover_url' => Storage::disk(config('media.disk'))->url($this->cover_path),
             'category' => new CategoryResource($this->whenLoaded('category')),
             'items_count' => $this->whenCounted('items'),
