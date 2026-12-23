@@ -50,10 +50,6 @@ Route::middleware(['auth:sanctum', 'user.active'])->group(function (): void {
         ->name('api.v1.users.update');
     Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])
         ->name('api.v1.users.status');
-    Route::delete('/users/{user}', [UserController::class, 'destroy'])
-        ->name('api.v1.users.destroy');
-    Route::post('/users/{id}/restore', [UserController::class, 'restore'])
-        ->name('api.v1.users.restore');
     Route::get('/users/{user}/permissions', [UserController::class, 'permissions'])
         ->name('api.v1.users.permissions.show');
     Route::put('/users/{user}/permissions', [UserController::class, 'updatePermissions'])

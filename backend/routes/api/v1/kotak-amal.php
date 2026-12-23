@@ -3,6 +3,9 @@
 use App\Http\Controllers\Api\V1\KotakAmalController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/kotak-amal', [KotakAmalController::class, 'publicIndex'])
+    ->name('api.v1.kotak-amal.index');
+
 Route::prefix('operator')->name('api.v1.operator.')->middleware(['auth:sanctum', 'user.active'])->group(function (): void {
     Route::get('/kotak-amal', [KotakAmalController::class, 'index'])
         ->name('kotak-amal.index');
@@ -14,10 +17,7 @@ Route::prefix('operator')->name('api.v1.operator.')->middleware(['auth:sanctum',
     Route::put('/kotak-amal/{id}', [KotakAmalController::class, 'update'])
         ->whereNumber('id')
         ->name('kotak-amal.update');
-    Route::delete('/kotak-amal/{id}', [KotakAmalController::class, 'destroy'])
+    Route::patch('/kotak-amal/{id}/status', [KotakAmalController::class, 'updateStatus'])
         ->whereNumber('id')
-        ->name('kotak-amal.destroy');
-    Route::post('/kotak-amal/{id}/restore', [KotakAmalController::class, 'restore'])
-        ->whereNumber('id')
-        ->name('kotak-amal.restore');
+        ->name('kotak-amal.status');
 });

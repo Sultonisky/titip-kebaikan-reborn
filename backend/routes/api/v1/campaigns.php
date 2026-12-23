@@ -25,11 +25,6 @@ Route::prefix('operator')->name('api.v1.operator.')->middleware(['auth:sanctum',
         ->name('campaigns.status');
     Route::patch('/campaigns/{campaign}/featured', [CampaignController::class, 'updateFeatured'])
         ->name('campaigns.featured');
-    Route::delete('/campaigns/{campaign}', [CampaignController::class, 'destroy'])
-        ->name('campaigns.destroy');
-    Route::post('/campaigns/{id}/restore', [CampaignController::class, 'restore'])
-        ->whereNumber('id')
-        ->name('campaigns.restore');
     Route::post('/campaigns/{campaign}/reactivate', [CampaignController::class, 'reactivate'])
         ->name('campaigns.reactivate');
 });

@@ -24,12 +24,9 @@ Route::prefix('operator')->name('api.v1.operator.')->middleware(['auth:sanctum',
         ->name('galleries.show');
     Route::put('/galleries/{gallery}', [GalleryController::class, 'update'])
         ->name('galleries.update');
+    Route::patch('/galleries/{gallery}/status', [GalleryController::class, 'updateStatus'])
+        ->name('galleries.status');
     Route::delete('/galleries/{gallery}/items/{item}', [GalleryController::class, 'destroyItem'])
         ->scopeBindings()
         ->name('galleries.items.destroy');
-    Route::delete('/galleries/{gallery}', [GalleryController::class, 'destroy'])
-        ->name('galleries.destroy');
-    Route::post('/galleries/{id}/restore', [GalleryController::class, 'restore'])
-        ->whereNumber('id')
-        ->name('galleries.restore');
 });
