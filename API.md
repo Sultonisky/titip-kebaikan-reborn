@@ -10,6 +10,7 @@ Route modules live in `backend/routes/api/v1/`:
 | Campaigns | `campaigns.php` | Operator campaign and ledger APIs |
 | Galleries | `galleries.php` | Public reads + operator CRUD; local media disk is temporary |
 | Kotak Amal | `kotak-amal.php` | Dedicated operator CRUD for the Campaign subtype |
+| Sponsorships | `sponsorships.php` | Dedicated operator CRUD for sponsorship programs |
 
 See [docs/boundary-map.md](docs/boundary-map.md) and
 [docs/adr/0001-modular-monolith.md](docs/adr/0001-modular-monolith.md) for
@@ -82,6 +83,11 @@ or session values in browser storage.
 | PUT | `/operator/kotak-amal/{id}` | `kotak_amal.update` | Update partner details and optionally replace its image |
 | DELETE | `/operator/kotak-amal/{id}` | `kotak_amal.delete` | Soft-delete a Kotak Amal partner |
 | POST | `/operator/kotak-amal/{id}/restore` | `kotak_amal.restore` | Restore a soft-deleted Kotak Amal partner |
+| GET | `/operator/sponsorships` | `sponsorships.view` | Paginated sponsorship programs; search, status, and sorting filters |
+| POST | `/operator/sponsorships` | `sponsorships.create` | Create a sponsorship program with optional image |
+| GET | `/operator/sponsorships/{id}` | `sponsorships.view` | Sponsorship program detail |
+| PUT | `/operator/sponsorships/{id}` | `sponsorships.update` | Update program details and optionally replace its image |
+| PATCH | `/operator/sponsorships/{id}/status` | `sponsorships.update_status` | Activate or deactivate a sponsorship program |
 | GET | `/operator/gallery-categories` | `galleries.view` | Active category choices for Gallery forms |
 | GET | `/operator/galleries` | `galleries.view` | Paginated list; optional search, status, and sorting |
 | POST | `/operator/galleries` | `galleries.create` | Create Gallery with required cover and optional photos |
@@ -222,6 +228,21 @@ here. Images use the temporary `MEDIA_DISK` storage setting and responses
 include `image_url`. The dashboard sends multipart updates using
 `POST` + `_method=PUT`. Soft-deleted records can be restored; force-delete and
 public Kotak Amal reads are not part of this dashboard-first slice.
+
+### Operator Sponsorships
+
+Sponsorship programs are a standalone content domain with `title`, `phone`,
+`is_active`, and an optional image. The operator list supports `status`
+(`active` by default, `inactive`, or `all`), optional search across title/phone,
+pagination, and sorting by `number`, `title`, or `created_at`.
+Images accept JPEG/JPG, PNG, GIF, or WebP up to 5 MB and use the configurable
+`MEDIA_DISK` storage with relative paths stored in the database. Replacing an
+image removes the previous file. Records cannot be deleted; change their status
+with `PATCH /operator/sponsorships/{id}/status`. The future public listing must
+include only records where `is_active` is `true`; public reads and CSV/PDF
+exports are not included in this operator dashboard slice. The migration maps
+previously soft-deleted sponsorship records to inactive before removing the
+unused soft-delete column and permissions.
 
 ## Planned surfaces (not implemented yet)
 
