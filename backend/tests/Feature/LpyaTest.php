@@ -84,6 +84,40 @@ class LpyaTest extends TestCase
         );
     }
 
+    public function test_lpya_students_support_server_side_sorting(): void
+    {
+        Sanctum::actingAs($this->superAdmin());
+
+        LpyaStudent::create([
+            'name' => 'Zulu Sample',
+            'gender' => 'L',
+            'nis' => 'TST-Z',
+            'jenjang' => 'SMA',
+            'kelas' => 1,
+            'school_name' => 'Sample Z',
+            'academic_year' => '2026/2027',
+            'is_active' => true,
+        ]);
+        LpyaStudent::create([
+            'name' => 'Alpha Sample',
+            'gender' => 'P',
+            'nis' => 'TST-A',
+            'jenjang' => 'SD',
+            'kelas' => 6,
+            'school_name' => 'Sample A',
+            'academic_year' => '2026/2027',
+            'is_active' => false,
+        ]);
+
+        $this->getJson('/api/v1/operator/lpya/students?sort_by=name&sort_direction=asc')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Alpha Sample');
+
+        $this->getJson('/api/v1/operator/lpya/students?sort_by=name&sort_direction=desc')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Zulu Sample');
+    }
+
     public function test_student_status_permission_is_separate_from_update_permission(): void
     {
         $student = LpyaStudent::create([
