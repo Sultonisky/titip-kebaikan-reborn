@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Gallery\CreateGallery;
-use App\Actions\Gallery\DeleteGallery;
 use App\Actions\Gallery\DeleteGalleryItem;
-use App\Actions\Gallery\RestoreGallery;
 use App\Actions\Gallery\UpdateGallery;
+use App\Actions\Gallery\UpdateGalleryStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Gallery\IndexGalleriesRequest;
 use App\Http\Requests\Gallery\StoreGalleryRequest;
 use App\Http\Requests\Gallery\UpdateGalleryRequest;
+use App\Http\Requests\Gallery\UpdateGalleryStatusRequest;
 use App\Http\Resources\Campaign\CategoryResource;
 use App\Http\Resources\Gallery\GalleryResource;
 use App\Models\Gallery;
@@ -69,12 +69,17 @@ class GalleryController extends Controller
         return new GalleryResource($queryService->find($action->execute($gallery, $request->validated())));
     }
 
-    public function destroy(Gallery $gallery, DeleteGallery $action): JsonResponse
-    {
-        Gate::authorize('delete', $gallery);
-        $action->execute($gallery);
+    public function updateStatus(
+        UpdateGalleryStatusRequest $request,
+        Gallery $gallery,
+        UpdateGalleryStatus $action,
+        GalleryQueryService $queryService,
+    ): GalleryResource {
+        Gate::authorize('updateStatus', $gallery);
 
-        return response()->json(['ok' => true]);
+        return new GalleryResource(
+            $queryService->find($action->execute($gallery, $request->boolean('is_active'))),
+        );
     }
 
     public function destroyItem(
@@ -86,13 +91,5 @@ class GalleryController extends Controller
         $action->execute($item);
 
         return response()->json(['ok' => true]);
-    }
-
-    public function restore(int $id, RestoreGallery $action, GalleryQueryService $queryService): GalleryResource
-    {
-        $gallery = Gallery::onlyTrashed()->findOrFail($id);
-        Gate::authorize('restore', $gallery);
-
-        return new GalleryResource($queryService->find($action->execute($gallery)));
     }
 }

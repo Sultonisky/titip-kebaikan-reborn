@@ -3,23 +3,39 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Campaign\CreateCampaign;
-use App\Actions\Campaign\DeleteCampaign;
-use App\Actions\Campaign\RestoreCampaign;
 use App\Actions\Campaign\UpdateCampaign;
+use App\Actions\Campaign\UpdateCampaignStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\KotakAmal\IndexKotakAmalRequest;
 use App\Http\Requests\KotakAmal\StoreKotakAmalRequest;
 use App\Http\Requests\KotakAmal\UpdateKotakAmalRequest;
+use App\Http\Requests\KotakAmal\UpdateKotakAmalStatusRequest;
 use App\Http\Resources\Campaign\CampaignResource;
 use App\Models\Campaign;
 use App\Models\Category;
 use App\Services\Campaign\CampaignQueryService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 
 class KotakAmalController extends Controller
 {
+    public function publicIndex(
+        Request $request,
+        CampaignQueryService $queryService,
+    ): AnonymousResourceCollection {
+        $category = $this->category();
+
+        return CampaignResource::collection($queryService->paginate([
+            'status' => 'active',
+            'category_id' => $category->id,
+            'search' => $request->string('search')->trim()->toString(),
+            'page' => $request->integer('page', 1),
+            'per_page' => $request->integer('per_page', 15),
+        ], includeKotakAmal: true));
+    }
+
     public function index(
         IndexKotakAmalRequest $request,
         CampaignQueryService $queryService,
@@ -81,22 +97,19 @@ class KotakAmalController extends Controller
         return new CampaignResource($queryService->find($action->execute($campaign, $validated)));
     }
 
-    public function destroy(int $id, DeleteCampaign $action): JsonResponse
-    {
-        Gate::authorize('kotak_amal.delete');
-        $action->execute($this->find($id));
+    public function updateStatus(
+        UpdateKotakAmalStatusRequest $request,
+        int $id,
+        UpdateCampaignStatus $action,
+        CampaignQueryService $queryService,
+    ): CampaignResource {
+        Gate::authorize('kotak_amal.update_status');
 
-        return response()->json(['ok' => true]);
-    }
+        $campaign = $this->find($id);
 
-    public function restore(int $id, RestoreCampaign $action, CampaignQueryService $queryService): CampaignResource
-    {
-        Gate::authorize('kotak_amal.restore');
-        $campaign = Campaign::onlyTrashed()
-            ->where('category_id', $this->category()->id)
-            ->findOrFail($id);
-
-        return new CampaignResource($queryService->find($action->execute($campaign)));
+        return new CampaignResource($queryService->find(
+            $action->execute($campaign, $request->boolean('is_active')),
+        ));
     }
 
     private function find(int $id): Campaign

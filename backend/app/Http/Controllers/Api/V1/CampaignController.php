@@ -4,9 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Campaign\CreateCampaign;
 use App\Actions\Campaign\CreateCampaignLedgerEntry;
-use App\Actions\Campaign\DeleteCampaign;
 use App\Actions\Campaign\ReactivateCampaign;
-use App\Actions\Campaign\RestoreCampaign;
 use App\Actions\Campaign\ReverseCampaignLedgerEntry;
 use App\Actions\Campaign\SetCampaignFeatured;
 use App\Actions\Campaign\UpdateCampaign;
@@ -121,7 +119,7 @@ class CampaignController extends Controller
         CampaignQueryService $queryService,
     ): CampaignResource {
         $this->abortIfKotakAmal($campaign);
-        Gate::authorize('update', $campaign);
+        Gate::authorize('updateStatus', $campaign);
 
         return new CampaignResource($queryService->find($action->execute($campaign, $request->validated())));
     }
@@ -133,7 +131,7 @@ class CampaignController extends Controller
         CampaignQueryService $queryService,
     ): CampaignResource {
         $this->abortIfKotakAmal($campaign);
-        Gate::authorize('update', $campaign);
+        Gate::authorize('updateStatus', $campaign);
 
         return new CampaignResource($queryService->find(
             $action->execute($campaign, $request->boolean('is_active')),
@@ -152,24 +150,6 @@ class CampaignController extends Controller
         return new CampaignResource($queryService->find(
             $action->execute($campaign, $request->boolean('is_featured')),
         ));
-    }
-
-    public function destroy(Campaign $campaign, DeleteCampaign $action): JsonResponse
-    {
-        $this->abortIfKotakAmal($campaign);
-        Gate::authorize('delete', $campaign);
-        $action->execute($campaign);
-
-        return response()->json(['ok' => true]);
-    }
-
-    public function restore(int $id, RestoreCampaign $action, CampaignQueryService $queryService): CampaignResource
-    {
-        $campaign = Campaign::onlyTrashed()->findOrFail($id);
-        $this->abortIfKotakAmal($campaign);
-        Gate::authorize('restore', $campaign);
-
-        return new CampaignResource($queryService->find($action->execute($campaign)));
     }
 
     public function reactivate(

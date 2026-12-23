@@ -27,13 +27,11 @@ class UserController extends Controller
         Gate::authorize('users.view');
         $filters = $request->validated();
         $search = trim((string) ($filters['search'] ?? ''));
-        $trashed = $request->boolean('trashed');
 
         $users = User::query()
             ->with(['roles', 'permissions'])
-            ->when($trashed, fn ($query) => $query->onlyTrashed())
             ->when(
-                ! $trashed && array_key_exists('is_active', $filters),
+                array_key_exists('is_active', $filters),
                 fn ($query) => $query->where('is_active', $request->boolean('is_active')),
             )
             ->when($search !== '', static function (Builder $query) use ($search): void {
@@ -105,28 +103,11 @@ class UserController extends Controller
         User $user,
         UpdateUserStatus $action,
     ): UserResource {
-        Gate::authorize('users.update');
+        Gate::authorize('users.update_status');
 
         return new UserResource(
             $action->execute($request->user(), $user, $request->boolean('is_active')),
         );
-    }
-
-    public function destroy(User $user): JsonResponse
-    {
-        Gate::authorize('users.delete');
-        $user->delete();
-
-        return response()->json(['ok' => true]);
-    }
-
-    public function restore(int $id): UserResource
-    {
-        Gate::authorize('users.restore');
-        $user = User::onlyTrashed()->findOrFail($id);
-        $user->restore();
-
-        return new UserResource($user->load(['roles', 'permissions']));
     }
 
     public function permissions(User $user): JsonResponse
