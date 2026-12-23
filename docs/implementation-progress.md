@@ -257,8 +257,8 @@ karena source code atau migration sudah dibuat.
 
 - [x] Kotak Amal as Campaign subtype with scoped operator API, dedicated permission catalog, CRUD, optional image via configurable `MEDIA_DISK`, status Aktif/Nonaktif, public active listing, and Nuxt dashboard.
 - [ ] Public Kotak Amal pages/API.
-- [ ] LPYA context, report card, and SAW with permissions/private storage.
-- [ ] LPYA import preview/import with anonymized fixtures.
+- [x] LPYA murid and SAW operator context: models, permissions, manual input, C1-C5 scoring, normalization, ranking, recalculation, and Nuxt dashboard.
+- [ ] LPYA Excel import preview/import with anonymized fixtures.
 - [ ] Qurban remains out until explicitly reactivated.
 
 ## Verification checklist per context
