@@ -20,7 +20,8 @@ const groupDetails: Record<string, { label: string, icon: string }> = {
   'kotak_amal': { label: 'Kotak Amal', icon: 'i-lucide-store' },
   'donations': { label: 'Donasi', icon: 'i-lucide-hand-coins' },
   'donors': { label: 'Donatur', icon: 'i-lucide-users-round' },
-  'galleries': { label: 'Galeri', icon: 'i-lucide-images' }
+  'galleries': { label: 'Galeri', icon: 'i-lucide-images' },
+  'sponsorships': { label: 'Sponsorship', icon: 'i-lucide-handshake' }
 }
 
 const permissionLabels: Record<string, string> = {
@@ -53,7 +54,11 @@ const permissionLabels: Record<string, string> = {
   'galleries.create': 'Tambah galeri',
   'galleries.update': 'Ubah galeri',
   'galleries.delete': 'Hapus galeri',
-  'galleries.restore': 'Pulihkan galeri'
+  'galleries.restore': 'Pulihkan galeri',
+  'sponsorships.view': 'Lihat daftar dan detail sponsorship',
+  'sponsorships.create': 'Tambah program sponsorship',
+  'sponsorships.update': 'Ubah data program sponsorship',
+  'sponsorships.update_status': 'Aktifkan atau nonaktifkan program sponsorship'
 }
 
 export function hasUiPermission(user: UserSession | null, permission: string): boolean {

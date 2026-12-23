@@ -51,6 +51,12 @@ export const dashboardNavItems: DashboardNavItem[] = [
     permission: 'galleries.view'
   },
   {
+    label: 'Sponsorship',
+    icon: 'i-lucide-handshake',
+    to: '/dashboard/sponsorships',
+    permission: 'sponsorships.view'
+  },
+  {
     label: 'Audit Logs',
     icon: 'i-lucide-scroll-text',
     to: '/dashboard/audit-logs',
@@ -66,6 +72,10 @@ export function dashboardPageTitle(path: string): string {
 
   if (path.startsWith('/dashboard/galleries')) {
     return 'Galeri'
+  }
+
+  if (path.startsWith('/dashboard/sponsorships')) {
+    return 'Sponsorship'
   }
 
   if (path.startsWith('/dashboard/kotak-amal')) {
