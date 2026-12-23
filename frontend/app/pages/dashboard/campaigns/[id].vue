@@ -330,7 +330,7 @@ onMounted(() => {
             </div>
             <div class="flex items-center gap-2">
               <UBadge
-                :label="campaign.status === 'active' ? 'Aktif' : campaign.status === 'inactive' ? 'Nonaktif' : campaign.status === 'completed' ? 'Selesai' : 'Terhapus'"
+                :label="campaign.status === 'active' ? 'Aktif' : campaign.status === 'inactive' ? 'Nonaktif' : 'Selesai'"
                 :color="campaign.status === 'active' ? 'success' : campaign.status === 'completed' ? 'neutral' : campaign.status === 'inactive' ? 'warning' : 'error'"
                 variant="subtle"
               />

@@ -9,11 +9,9 @@ import type {
 } from '~/types/campaigns'
 import {
   createCampaign,
-  deleteCampaign,
   fetchCampaignCategories,
   fetchCampaigns,
   reactivateCampaign,
-  restoreCampaign,
   updateCampaign,
   updateCampaignFeatured,
   updateCampaignStatus
@@ -48,30 +46,25 @@ const sort = reactive({
   sort_direction: 'asc' as 'asc' | 'desc'
 })
 const saving = ref(false)
-const restoringId = ref<number | null>(null)
 const formOpen = ref(false)
 const editingCampaign = ref<CampaignRecord | null>(null)
 const formError = ref('')
 const confirmOpen = ref(false)
-const confirmType = ref<'status' | 'featured' | 'delete' | 'reactivate' | null>(null)
+const confirmType = ref<'status' | 'featured' | 'reactivate' | null>(null)
 const pendingCampaign = ref<CampaignRecord | null>(null)
 const actionSaving = ref(false)
 
 const canViewCampaigns = computed(() => hasUiPermission(auth.user, 'campaigns.view'))
 const canCreateCampaigns = computed(() => hasUiPermission(auth.user, 'campaigns.create'))
 const canUpdateCampaigns = computed(() => hasUiPermission(auth.user, 'campaigns.update'))
-const canDeleteCampaigns = computed(() => hasUiPermission(auth.user, 'campaigns.delete'))
-const canRestoreCampaigns = computed(() => hasUiPermission(auth.user, 'campaigns.restore'))
+const canUpdateCampaignStatus = computed(() => hasUiPermission(auth.user, 'campaigns.update_status'))
 const canReactivateCampaigns = computed(() => hasUiPermission(auth.user, 'campaigns.reactivate'))
 const canFeatureCampaigns = computed(() => hasUiPermission(auth.user, 'campaigns.feature'))
-const isTrashed = computed(() => activeStatus.value === 'trashed')
-
 const statusTabs: TabsItem[] = [
   { label: 'Aktif', value: 'active', icon: 'i-lucide-circle-check' },
   { label: 'Nonaktif', value: 'inactive', icon: 'i-lucide-circle-minus' },
   { label: 'Selesai', value: 'completed', icon: 'i-lucide-circle-check-big' },
-  { label: 'Semua', value: 'all', icon: 'i-lucide-layers' },
-  { label: 'Terhapus', value: 'trashed', icon: 'i-lucide-archive' }
+  { label: 'Semua', value: 'all', icon: 'i-lucide-layers' }
 ]
 
 const categoryOptions = computed(() => [
@@ -181,7 +174,7 @@ const confirmTitle = computed(() => {
   if (confirmType.value === 'reactivate') {
     return 'Aktifkan kembali kampanye'
   }
-  return 'Hapus kampanye'
+  return 'Konfirmasi kampanye'
 })
 
 const confirmDescription = computed(() => {
@@ -197,9 +190,11 @@ const confirmDescription = computed(() => {
       : `Jadikan ${name} sebagai kampanye unggulan? Kampanye unggulan lain akan diganti.`
   }
   if (confirmType.value === 'reactivate') {
-    return `Aktifkan kembali ${name}? Pastikan tanggal kedaluwarsanya sudah diperbarui atau dihapus.`
+    return pendingCampaign.value?.completion_reason === 'expired'
+      ? `Aktifkan kembali ${name}? Pastikan tanggal kedaluwarsanya sudah diperbarui atau dihapus.`
+      : `Aktifkan kembali ${name}? Kampanye sebelumnya telah mencapai target; pastikan tanggal kedaluwarsanya valid.`
   }
-  return `Pindahkan ${name} ke daftar terhapus? Data kampanye tetap disimpan dan dapat dipulihkan.`
+  return `Konfirmasi perubahan status ${name}.`
 })
 
 const confirmButtonLabel = computed(() => {
@@ -212,13 +207,10 @@ const confirmButtonLabel = computed(() => {
   if (confirmType.value === 'reactivate') {
     return 'Aktifkan kembali'
   }
-  return 'Hapus'
+  return 'Konfirmasi'
 })
 
-const confirmButtonColor = computed<'error' | 'warning' | 'primary'>(() => {
-  if (confirmType.value === 'delete') {
-    return 'error'
-  }
+const confirmButtonColor = computed<'warning' | 'primary'>(() => {
   if (confirmType.value === 'status' && pendingCampaign.value?.is_active) {
     return 'warning'
   }
@@ -256,17 +248,15 @@ function statusLabel(status: CampaignStatus): string {
   return {
     active: 'Aktif',
     inactive: 'Nonaktif',
-    completed: 'Selesai',
-    trashed: 'Terhapus'
+    completed: 'Selesai'
   }[status]
 }
 
-function statusColor(status: CampaignStatus): 'success' | 'warning' | 'neutral' | 'error' {
-  const colors: Record<CampaignStatus, 'success' | 'warning' | 'neutral' | 'error'> = {
+function statusColor(status: CampaignStatus): 'success' | 'warning' | 'neutral' {
+  const colors: Record<CampaignStatus, 'success' | 'warning' | 'neutral'> = {
     active: 'success',
     inactive: 'warning',
-    completed: 'neutral',
-    trashed: 'error'
+    completed: 'neutral'
   }
 
   return colors[status]
@@ -435,14 +425,11 @@ async function performConfirmedAction(): Promise<void> {
     } else if (action === 'featured') {
       await updateCampaignFeatured(campaign.id, !campaign.is_featured)
       toast.add({ title: campaign.is_featured ? 'Kampanye bukan unggulan lagi' : 'Kampanye dijadikan unggulan', color: 'success' })
-    } else if (action === 'delete') {
-      await deleteCampaign(campaign.id)
-      toast.add({ title: 'Kampanye dipindahkan ke terhapus', color: 'success' })
     } else {
       await reactivateCampaign(campaign.id)
       toast.add({ title: 'Kampanye diaktifkan kembali', color: 'success' })
     }
-    if (['status', 'delete', 'reactivate'].includes(action) && campaigns.value.length === 1 && currentPage.value > 1) {
+    if (['status', 'reactivate'].includes(action) && campaigns.value.length === 1 && currentPage.value > 1) {
       currentPage.value -= 1
     }
     confirmOpen.value = false
@@ -456,26 +443,6 @@ async function performConfirmedAction(): Promise<void> {
     })
   } finally {
     actionSaving.value = false
-  }
-}
-
-async function restore(campaign: CampaignRecord): Promise<void> {
-  restoringId.value = campaign.id
-  try {
-    await restoreCampaign(campaign.id)
-    toast.add({ title: 'Kampanye dipulihkan', color: 'success' })
-    if (campaigns.value.length === 1 && currentPage.value > 1) {
-      currentPage.value -= 1
-    }
-    await loadCampaigns()
-  } catch (error: unknown) {
-    toast.add({
-      title: 'Gagal memulihkan kampanye',
-      description: getErrorMessage(error, 'Silakan coba lagi.'),
-      color: 'error'
-    })
-  } finally {
-    restoringId.value = null
   }
 }
 
@@ -494,7 +461,7 @@ watch(search, () => {
 })
 
 async function onStatusChange(value: string | number): Promise<void> {
-  if (['all', 'active', 'inactive', 'completed', 'trashed'].includes(String(value))) {
+  if (['all', 'active', 'inactive', 'completed'].includes(String(value))) {
     activeStatus.value = value as CampaignStatus | 'all'
   }
   currentPage.value = 1
@@ -650,100 +617,73 @@ onMounted(() => {
           </template>
           <template #actions-cell="{ row }">
             <div class="flex justify-center gap-1">
-              <template v-if="isTrashed">
-                <UTooltip
-                  v-if="canRestoreCampaigns"
-                  text="Pulihkan kampanye"
-                >
-                  <UButton
-                    icon="i-lucide-undo-2"
-                    color="success"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Pulihkan ${row.original.name}`"
-                    :loading="restoringId === row.original.id"
-                    @click="restore(row.original)"
-                  />
-                </UTooltip>
-              </template>
-              <template v-else>
-                <UTooltip text="Lihat detail kampanye">
-                  <UButton
-                    :to="`/dashboard/campaigns/${row.original.id}`"
-                    icon="i-lucide-eye"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Lihat detail ${row.original.name}`"
-                  />
-                </UTooltip>
-                <UTooltip
-                  v-if="canUpdateCampaigns"
-                  text="Ubah kampanye"
-                >
-                  <UButton
-                    icon="i-lucide-pencil"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Ubah ${row.original.name}`"
-                    @click="openEditForm(row.original)"
-                  />
-                </UTooltip>
-                <UTooltip
-                  v-if="canFeatureCampaigns"
-                  :text="row.original.is_featured ? 'Lepas dari unggulan' : 'Jadikan unggulan'"
-                >
-                  <UButton
-                    icon="i-lucide-star"
-                    :color="row.original.is_featured ? 'warning' : 'neutral'"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`${row.original.is_featured ? 'Lepas unggulan' : 'Jadikan unggulan'} ${row.original.name}`"
-                    :disabled="!row.original.is_active || row.original.status !== 'active'"
-                    @click="openConfirmation('featured', row.original)"
-                  />
-                </UTooltip>
-                <UTooltip
-                  v-if="canUpdateCampaigns && row.original.status !== 'completed'"
-                  :text="row.original.is_active ? 'Nonaktifkan kampanye' : 'Aktifkan kampanye'"
-                >
-                  <UButton
-                    :icon="row.original.is_active ? 'i-lucide-circle-pause' : 'i-lucide-circle-play'"
-                    :color="row.original.is_active ? 'warning' : 'success'"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`${row.original.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${row.original.name}`"
-                    @click="openConfirmation('status', row.original)"
-                  />
-                </UTooltip>
-                <UTooltip
-                  v-if="canReactivateCampaigns && row.original.status === 'completed' && row.original.completion_reason === 'expired'"
-                  text="Aktifkan kembali kampanye"
-                >
-                  <UButton
-                    icon="i-lucide-rotate-ccw"
-                    color="success"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Aktifkan kembali ${row.original.name}`"
-                    @click="openConfirmation('reactivate', row.original)"
-                  />
-                </UTooltip>
-                <UTooltip
-                  v-if="canDeleteCampaigns"
-                  text="Hapus kampanye"
-                >
-                  <UButton
-                    icon="i-lucide-archive"
-                    color="error"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="`Hapus ${row.original.name}`"
-                    @click="openConfirmation('delete', row.original)"
-                  />
-                </UTooltip>
-              </template>
+              <UTooltip text="Lihat detail kampanye">
+                <UButton
+                  :to="`/dashboard/campaigns/${row.original.id}`"
+                  icon="i-lucide-eye"
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`Lihat detail ${row.original.name}`"
+                />
+              </UTooltip>
+              <UTooltip
+                v-if="canUpdateCampaigns"
+                text="Ubah kampanye"
+              >
+                <UButton
+                  icon="i-lucide-pencil"
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`Ubah ${row.original.name}`"
+                  @click="openEditForm(row.original)"
+                />
+              </UTooltip>
+              <UTooltip
+                v-if="canFeatureCampaigns"
+                :text="row.original.is_featured ? 'Lepas dari unggulan' : 'Jadikan unggulan'"
+              >
+                <UButton
+                  icon="i-lucide-star"
+                  :color="row.original.is_featured ? 'warning' : 'neutral'"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`${row.original.is_featured ? 'Lepas unggulan' : 'Jadikan unggulan'} ${row.original.name}`"
+                  :disabled="!row.original.is_active || row.original.status !== 'active'"
+                  @click="openConfirmation('featured', row.original)"
+                />
+              </UTooltip>
+              <UTooltip
+                v-if="canUpdateCampaignStatus && row.original.status !== 'completed'"
+                :text="row.original.is_active ? 'Nonaktifkan kampanye' : 'Aktifkan kampanye'"
+              >
+                <UButton
+                  :icon="row.original.is_active ? 'i-lucide-circle-pause' : 'i-lucide-circle-play'"
+                  :color="row.original.is_active ? 'warning' : 'success'"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`${row.original.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${row.original.name}`"
+                  @click="openConfirmation('status', row.original)"
+                />
+              </UTooltip>
+              <UTooltip
+                v-if="canReactivateCampaigns
+                  && row.original.status === 'completed'
+                  && (row.original.completion_reason === 'expired' || row.original.completion_reason === 'target_reached')"
+                :text="row.original.completion_reason === 'target_reached'
+                  ? 'Aktifkan kembali kampanye yang mencapai target'
+                  : 'Aktifkan kembali kampanye kedaluwarsa'"
+              >
+                <UButton
+                  icon="i-lucide-rotate-ccw"
+                  color="success"
+                  variant="ghost"
+                  size="xs"
+                  :aria-label="`Aktifkan kembali ${row.original.name}`"
+                  @click="openConfirmation('reactivate', row.original)"
+                />
+              </UTooltip>
             </div>
           </template>
         </UTable>
