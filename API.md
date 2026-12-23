@@ -53,15 +53,13 @@ or session values in browser storage.
 | POST | `/auth/login` | Public, throttled | First-party cookie login |
 | POST | `/auth/logout` | `auth:sanctum` | End current session |
 | GET | `/auth/user` | `auth:sanctum` | Current Super Admin/Admin/User session |
-| GET | `/users` | `users.view` | Paginated users; optional search, `is_active`, and trashed filters |
+| GET | `/users` | `users.view` | Paginated users; optional search and `is_active` filter |
 | GET | `/dashboard/summary` | `auth:sanctum` | Permission-filtered live campaign, donation, and donor metrics |
 | POST | `/users` | `users.create` | Create user and assign role/direct permissions |
 | GET | `/users/permission-targets` | `users.permissions.view` | User choices for permission assignment; excludes Super Admin accounts |
 | GET | `/users/{user}` | `users.view` | User detail |
 | PUT | `/users/{user}` | `users.update` | Update user identity/role |
-| PATCH | `/users/{user}/status` | `users.update` | Activate/deactivate account (`is_active`) |
-| DELETE | `/users/{user}` | `users.delete` | Soft-delete user |
-| POST | `/users/{id}/restore` | `users.restore` | Restore trashed user |
+| PATCH | `/users/{user}/status` | `users.update_status` | Activate/deactivate account (`is_active`) |
 | GET | `/users/{user}/permissions` | `users.permissions.view` | Permission catalog/direct permissions |
 | PUT | `/users/{user}/permissions` | `users.permissions.update` | Replace direct user permissions |
 | GET | `/operator/campaign-categories` | `campaigns.view` | Active category choices for operator forms |
@@ -72,17 +70,15 @@ or session values in browser storage.
 | POST | `/operator/campaigns/{campaign}/ledger` | `campaigns.ledger.create` | Append a positive financial ledger entry |
 | POST | `/operator/campaigns/{campaign}/ledger/{entry}/reverse` | `campaigns.ledger.create` | Append a linked reversal with a required reason |
 | PUT | `/operator/campaigns/{campaign}` | `campaigns.update` | Update campaign content and target amount |
-| PATCH | `/operator/campaigns/{campaign}/status` | `campaigns.update` | Activate/deactivate; completed campaigns use reactivate |
+| PATCH | `/operator/campaigns/{campaign}/status` | `campaigns.update_status` | Activate/deactivate campaign |
 | PATCH | `/operator/campaigns/{campaign}/featured` | `campaigns.feature` | Set the single active featured campaign |
-| DELETE | `/operator/campaigns/{campaign}` | `campaigns.delete` | Soft-delete campaign |
-| POST | `/operator/campaigns/{id}/restore` | `campaigns.restore` | Restore a soft-deleted campaign |
-| POST | `/operator/campaigns/{campaign}/reactivate` | `campaigns.reactivate` | Reactivate an expired campaign after its expiry is corrected |
+| POST | `/operator/campaigns/{campaign}/reactivate` | `campaigns.reactivate` | Reactivate expired or target-reached campaigns; expired campaigns require a valid future/no expiry date |
 | GET | `/operator/kotak-amal` | `kotak_amal.view` | Paginated Kotak Amal partners; search, status, and sorting filters |
 | POST | `/operator/kotak-amal` | `kotak_amal.create` | Create a Kotak Amal partner with optional image |
 | GET | `/operator/kotak-amal/{id}` | `kotak_amal.view` | Kotak Amal partner detail |
 | PUT | `/operator/kotak-amal/{id}` | `kotak_amal.update` | Update partner details and optionally replace its image |
-| DELETE | `/operator/kotak-amal/{id}` | `kotak_amal.delete` | Soft-delete a Kotak Amal partner |
-| POST | `/operator/kotak-amal/{id}/restore` | `kotak_amal.restore` | Restore a soft-deleted Kotak Amal partner |
+| PATCH | `/operator/kotak-amal/{id}/status` | `kotak_amal.update_status` | Activate/deactivate partner; active partners are public |
+| GET | `/kotak-amal` | Public | Paginated active Kotak Amal partners |
 | GET | `/operator/sponsorships` | `sponsorships.view` | Paginated sponsorship programs; search, status, and sorting filters |
 | POST | `/operator/sponsorships` | `sponsorships.create` | Create a sponsorship program with optional image |
 | GET | `/operator/sponsorships/{id}` | `sponsorships.view` | Sponsorship program detail |
@@ -94,11 +90,10 @@ or session values in browser storage.
 | GET | `/operator/galleries/{gallery}` | `galleries.view` | Gallery detail and photo items |
 | PUT | `/operator/galleries/{gallery}` | `galleries.update` | Update metadata, optionally replace cover or append photos |
 | DELETE | `/operator/galleries/{gallery}/items/{item}` | `galleries.update` | Remove one additional photo and its file; item is scoped to its Gallery |
-| DELETE | `/operator/galleries/{gallery}` | `galleries.delete` | Soft-delete Gallery; media remains available for restore |
-| POST | `/operator/galleries/{id}/restore` | `galleries.restore` | Restore a soft-deleted Gallery |
+| PATCH | `/operator/galleries/{gallery}/status` | `galleries.update_status` | Activate/deactivate Gallery; active galleries are public |
 | GET | `/galleries/categories` | Public | Active public Gallery categories; excludes Kotak Amal |
-| GET | `/galleries` | Public | Paginated public galleries; optional search/category/type filters |
-| GET | `/galleries/{slug}` | Public | Public Gallery detail and additional photo URLs |
+| GET | `/galleries` | Public | Paginated active public galleries; optional search/category/type filters |
+| GET | `/galleries/{slug}` | Public | Active public Gallery detail and additional photo URLs |
 
 ### `GET /health`
 
@@ -153,7 +148,7 @@ All operator Campaign endpoints use Sanctum and the listed per-user permission.
 The `campaigns.view` permission also gates category choices. Campaign list
 filters are server-side:
 
-- `status`: `active` (default), `inactive`, `completed`, `trashed`, or `all`;
+- `status`: `active` (default), `inactive`, `completed`, or `all`;
 - optional `search`, `category_id`, `page`, and `per_page` (maximum 100).
 
 Campaign slugs are generated on creation and stay stable when a campaign name
