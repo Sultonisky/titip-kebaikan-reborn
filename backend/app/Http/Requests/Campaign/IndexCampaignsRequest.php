@@ -22,7 +22,7 @@ class IndexCampaignsRequest extends FormRequest
         return [
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
             'category_id' => ['sometimes', 'integer', 'exists:categories,id'],
-            'status' => ['sometimes', 'string', 'in:all,active,inactive,completed,trashed'],
+            'status' => ['sometimes', 'string', 'in:all,active,inactive,completed'],
             'sort_by' => ['sometimes', 'string', 'in:number,name,created_at,expires_at,target_amount'],
             'sort_direction' => ['sometimes', 'string', 'in:asc,desc'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
